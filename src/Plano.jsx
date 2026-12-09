@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BASE_EXERCICIOS, disponivel } from './dados'
 import { FICHAS } from './fichas'
+import { ciclo } from './ciclo'
 import { catalogo } from './Exercicios'
 import { nuvem, token } from './store'
 
@@ -32,13 +33,19 @@ export default function Plano({ dados, gravar }) {
     : !triagem ? ['triagem', 'Responda a triagem de saúde.']
     : triagem.alerta && !triagem.liberado ? ['triagem', 'A triagem pede avaliação médica antes de gerar treino.'] : null
 
+  const hoje = new Date().toLocaleDateString('sv')
+  const fase = ciclo(hoje, perfil?.dataAlvo)
+  const seteDias = new Date(Date.now() - 6 * 86400000).toLocaleDateString('sv')
+  const kmRecentes = Object.values(historico).filter((t) => t.data >= seteDias)
+    .flatMap((t) => t.itens.flatMap((i) => i.series)).reduce((n, s) => n + (+s.km || 0), 0)
+
   async function gerar() {
     setGerando(true)
     setEstado('Montando sua semana (pode levar até um minuto)…')
     try {
       const usados = [...new Set(dias.map(localDe))].map((id) => locais.find((l) => l.id === id))
       const corpo = {
-        hoje: new Date().toLocaleDateString('sv'),
+        hoje, ciclo: fase, kmUltimos7Dias: kmRecentes,
         perfil, pedido,
         triagem: { alerta: triagem.alerta, liberado: triagem.liberado },
         dias: dias.map((d) => ({ dia: d, localId: localDe(d), minutos: +perfil.minutos })),
@@ -89,6 +96,14 @@ export default function Plano({ dados, gravar }) {
   return (
     <>
       <h1>Plano da semana</h1>
+      {fase && (
+        <div className="cartao">
+          <strong>{fase.semanas} semana(s) até {perfil.dataAlvo.split('-').reverse().join('/')}</strong>
+          <p>Fase: {fase.fase}{fase.leve ? ' (semana mais leve)' : ''}</p>
+          <p className="suave">{fase.foco}</p>
+        </div>
+      )}
+      {kmRecentes > 0 && <p className="suave">Distância registrada nos últimos 7 dias: {+kmRecentes.toFixed(1)} km</p>}
       {plano.atual && <p>{plano.atual.resumo}</p>}
       {plano.atual?.sessoes.map((s) => (
         <details key={s.dia} className="cartao">

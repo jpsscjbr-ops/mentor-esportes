@@ -4,7 +4,7 @@ const OBJETIVOS = ['Hipertrofia', 'Força', 'Emagrecimento', 'Corrida / enduranc
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const VAZIO = {
   idade: '', sexo: '', peso: '', altura: '', experiencia: 'Iniciante', dias: [], minutos: 60,
-  objetivos: [], modalidades: '', meta: '', dataAlvo: '', lesoes: '',
+  objetivos: [], modalidades: '', diasEsporte: [], kmSemana: '', maiorDistancia: '', ritmo: '', meta: '', dataAlvo: '', lesoes: '',
 }
 
 export default function Perfil({ dados, gravar }) {
@@ -51,6 +51,14 @@ export default function Perfil({ dados, gravar }) {
       <h2>Objetivos</h2>
       {marcas('objetivos', OBJETIVOS)}
       <label>Modalidades praticadas<input placeholder="Ex.: futsal, natação" {...campo('modalidades')} /></label>
+      <p>Dias fixos de jogo ou treino do esporte</p>
+      {marcas('diasEsporte', DIAS)}
+      <h2>Corrida (se praticar)</h2>
+      <div className="grade">
+        <label>Km por semana hoje<input type="number" min="0" step="any" {...campo('kmSemana')} /></label>
+        <label>Maior distância recente (km)<input type="number" min="0" step="any" {...campo('maiorDistancia')} /></label>
+      </div>
+      <label>Ritmo confortável<input placeholder="Ex.: 6:30 por km" {...campo('ritmo')} /></label>
       <label>Meta<input placeholder="Ex.: correr 10 km em 55 min" {...campo('meta')} /></label>
       <label>Data-alvo ou competição (opcional)<input type="date" {...campo('dataAlvo')} /></label>
       <label>Lesões, dores ou limitações<textarea rows="3" {...campo('lesoes')} /></label>
