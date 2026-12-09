@@ -109,6 +109,7 @@ export default function Treino({ dados, gravar }) {
             <button aria-label={`Remover ${item.nome}`} onClick={() => mudar({ itens: atual.itens.filter((_, j) => j !== i) })}>✕</button>
           </div>
           {item.img && <img className="mini" src={`${BASE_EXERCICIOS}exercises/${item.img}`} alt="" crossOrigin="anonymous" />}
+          {item.alvo && <small>Meta: {item.alvo}</small>}
           {anterior(item.nome) && <small className="suave">Última vez, {anterior(item.nome)}</small>}
           {item.series.map((serie, k) => (
             <div key={k} className="serie">

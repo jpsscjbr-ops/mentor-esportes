@@ -7,10 +7,11 @@ import Triagem from './Triagem'
 import Equipamentos from './Equipamentos'
 import Exercicios from './Exercicios'
 import Treino from './Treino'
+import Plano from './Plano'
 import './estilo.css'
 
-const NOMES = ['perfil', 'triagem', 'equipamentos', 'traducoes', 'treino', 'historico']
-const ABAS = [['', 'Início'], ['treino', 'Treino'], ['exercicios', 'Exercícios'], ['equipamentos', 'Aparelhos'], ['perfil', 'Perfil']]
+const NOMES = ['perfil', 'triagem', 'equipamentos', 'traducoes', 'treino', 'historico', 'plano']
+const ABAS = [['', 'Início'], ['plano', 'Plano'], ['treino', 'Treino'], ['exercicios', 'Exercícios'], ['equipamentos', 'Aparelhos'], ['perfil', 'Perfil']]
 
 const rotaAtual = () => window.location.hash.slice(2)
 
@@ -31,12 +32,13 @@ function App() {
     setErro('')
     // Se a leitura falhar, nada é editável: evita sobrescrever a nuvem com dados vazios.
     Promise.all(NOMES.map((n) => carregar(usuario.uid, n)))
-      .then(([perfil, triagem, equipamentos, traducoes, treino, historico]) => setDados({
+      .then(([perfil, triagem, equipamentos, traducoes, treino, historico, plano]) => setDados({
         perfil, triagem,
         equipamentos: equipamentos || { locais: LOCAIS_PADRAO },
         traducoes: traducoes || {},
         treino: treino || { atual: null },
         historico: historico || {},
+        plano: plano || {},
       }))
       .catch((e) => setErro(e.message))
   }, [usuario])
@@ -75,6 +77,7 @@ function App() {
     equipamentos: <Equipamentos {...props} />,
     exercicios: <Exercicios {...props} />,
     treino: <Treino {...props} />,
+    plano: <Plano {...props} />,
   }
 
   return (
@@ -111,7 +114,7 @@ function Inicio({ dados }) {
       {dados.triagem?.alerta && !dados.triagem.liberado && (
         <p className="alerta">Sua triagem indica que você deve passar por avaliação médica antes de treinar com intensidade.</p>
       )}
-      <p className="suave">Próximas fases: plano semanal com IA.</p>
+      <a href="#/plano" className="cartao linha"><span>Plano da semana</span><strong>Abrir</strong></a>
       {nuvem
         ? <button onClick={sair}>Sair da conta</button>
         : <p className="suave">Modo local: os dados ficam só neste aparelho. Configure o Firebase para sincronizar.</p>}

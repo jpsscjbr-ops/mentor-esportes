@@ -1,0 +1,131 @@
+import { useEffect, useState } from 'react'
+import { BASE_EXERCICIOS, disponivel } from './dados'
+import { FICHAS } from './fichas'
+import { catalogo } from './Exercicios'
+import { nuvem, token } from './store'
+
+const ORDEM = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+
+// Até ~15 exercícios por músculo, compostos primeiro, para o pedido ficar curto.
+export function candidatos(lista, local, experiencia, traducoes) {
+  const porMusculo = {}
+  return lista
+    .filter((e) => e.category === 'strength' && disponivel(e, local) && (experiencia === 'Avançado' || e.level !== 'expert'))
+    .sort((a, b) => (b.mechanic === 'compound') - (a.mechanic === 'compound') || (a.level > b.level ? 1 : -1))
+    .filter((e) => (porMusculo[e.primaryMuscles[0]] = (porMusculo[e.primaryMuscles[0]] || 0) + 1) <= 15)
+    .map((e) => [e.id, traducoes[e.id]?.nome || e.name, e.primaryMuscles[0], e.equipment || 'nenhum'])
+}
+
+export default function Plano({ dados, gravar }) {
+  const { perfil, triagem, equipamentos: { locais }, plano, historico, traducoes } = dados
+  const [lista, setLista] = useState([])
+  const [onde, setOnde] = useState(plano.onde || {})
+  const [pedido, setPedido] = useState('')
+  const [estado, setEstado] = useState('')
+  const [gerando, setGerando] = useState(false)
+  useEffect(() => { catalogo().then(setLista).catch((e) => setEstado(e.message)) }, [])
+
+  const dias = ORDEM.filter((d) => perfil?.dias?.includes(d))
+  const localDe = (d) => (locais.some((l) => l.id === onde[d]) ? onde[d] : locais[0].id)
+  const bloqueio = !perfil ? ['perfil', 'Preencha o perfil e o objetivo.']
+    : !dias.length ? ['perfil', 'Marque os dias disponíveis no perfil.']
+    : !triagem ? ['triagem', 'Responda a triagem de saúde.']
+    : triagem.alerta && !triagem.liberado ? ['triagem', 'A triagem pede avaliação médica antes de gerar treino.'] : null
+
+  async function gerar() {
+    setGerando(true)
+    setEstado('Montando sua semana (pode levar até um minuto)…')
+    try {
+      const usados = [...new Set(dias.map(localDe))].map((id) => locais.find((l) => l.id === id))
+      const corpo = {
+        hoje: new Date().toLocaleDateString('sv'),
+        perfil, pedido,
+        triagem: { alerta: triagem.alerta, liberado: triagem.liberado },
+        dias: dias.map((d) => ({ dia: d, localId: localDe(d), minutos: +perfil.minutos })),
+        equipamentos: Object.fromEntries(usados.map((l) => [l.id, l.itens.map((i) => i.nome)])),
+        candidatos: Object.fromEntries(usados.map((l) => [l.id, candidatos(lista, l, perfil.experiencia, traducoes)])),
+        historico: Object.values(historico).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8)
+          .map((t) => ({ data: t.data, dor: t.dor, notas: t.notas, itens: t.itens.map((i) => ({ nome: i.nome, series: i.series })) })),
+      }
+      const r = await fetch('/api/planejar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
+        body: JSON.stringify(corpo),
+      })
+      const resposta = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(resposta.erro || `erro ${r.status}`)
+      gravar('plano', { onde, atual: { ...resposta, data: corpo.hoje } })
+      setEstado('')
+    } catch (e) {
+      setEstado(`Não foi possível gerar: ${e.message}`)
+    }
+    setGerando(false)
+  }
+
+  const exercicio = (id) => lista.find((e) => e.id === id)
+  const nomeDe = (i) => (i.id && (traducoes[i.id]?.nome || exercicio(i.id)?.name)) || i.nome
+  const alvo = (i) => [
+    i.tipo === 'forca' ? `${i.series} × ${i.reps}` : i.min && `${i.min} min`,
+    i.descanso && `descanso ${i.descanso}s`, i.obs,
+  ].filter(Boolean).join(' · ')
+
+  function treinar(s) {
+    if (dados.treino.atual && !window.confirm('Substituir o treino em andamento?')) return
+    gravar('treino', {
+      atual: {
+        id: Date.now(), data: new Date().toLocaleDateString('sv'), localId: s.localId, dor: '', notas: '',
+        itens: s.itens.map((i) => ({
+          nome: nomeDe(i), tipo: i.tipo, img: exercicio(i.id)?.images[0] || '', alvo: alvo(i),
+          series: Array.from({ length: i.tipo === 'forca' ? i.series : 1 }, () => ({})),
+        })),
+      },
+    })
+    window.location.hash = '#/treino'
+  }
+
+  if (bloqueio) {
+    return <><h1>Plano da semana</h1><p className="alerta">{bloqueio[1]}</p><a className="cartao" href={`#/${bloqueio[0]}`}>Abrir</a></>
+  }
+  return (
+    <>
+      <h1>Plano da semana</h1>
+      {plano.atual && <p>{plano.atual.resumo}</p>}
+      {plano.atual?.sessoes.map((s) => (
+        <details key={s.dia} className="cartao">
+          <summary>{s.dia} · {s.titulo} ({locais.find((l) => l.id === s.localId)?.nome})</summary>
+          {s.itens.map((i, k) => (
+            <div key={k} className="item-plano">
+              <strong>{nomeDe(i)}</strong>
+              <small>{alvo(i)}</small>
+              {exercicio(i.id) && (
+                <details>
+                  <summary>Como fazer</summary>
+                  <div className="grade">{exercicio(i.id).images.map((img) => <img key={img} src={`${BASE_EXERCICIOS}exercises/${img}`} alt="" loading="lazy" crossOrigin="anonymous" />)}</div>
+                  <ol>{(traducoes[i.id]?.passos || exercicio(i.id).instructions).map((x) => <li key={x}>{x}</li>)}</ol>
+                </details>
+              )}
+            </div>
+          ))}
+          {s.fichas.map((id) => {
+            const f = FICHAS.find((x) => x.id === id)
+            return f && <p key={id} className="suave">{f.texto} <em>{f.fonte}</em></p>
+          })}
+          <button className="primario" onClick={() => treinar(s)}>Treinar agora</button>
+        </details>
+      ))}
+
+      <h2>{plano.atual ? 'Gerar de novo' : 'Gerar a semana'}</h2>
+      {dias.map((d) => (
+        <label key={d}>{d}: onde?
+          <select value={localDe(d)} onChange={(e) => setOnde({ ...onde, [d]: e.target.value })}>
+            {locais.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
+          </select>
+        </label>
+      ))}
+      <label>Pedido para esta semana (opcional)<textarea rows="2" value={pedido} placeholder="Ex.: joguei bola ontem, poupar pernas" onChange={(e) => setPedido(e.target.value)} /></label>
+      <button className="primario" disabled={gerando || !lista.length || !nuvem} onClick={gerar}>{plano.atual ? 'Gerar nova semana' : 'Gerar plano'}</button>
+      {!nuvem && <p className="suave">Disponível só com login (Firebase configurado).</p>}
+      {estado && <p className="suave">{estado}</p>}
+    </>
+  )
+}
