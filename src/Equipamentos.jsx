@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { SUGESTOES, TIPOS } from './dados'
+import { GRUPOS, SUGESTOES, TIPOS } from './dados'
 
 export default function Equipamentos({ dados, gravar }) {
   const { locais } = dados.equipamentos
@@ -29,14 +29,24 @@ export default function Equipamentos({ dados, gravar }) {
         ))}
       </div>
 
-      <h2>Mais comuns</h2>
-      <div className="fichas">
-        {SUGESTOES.map(([n, t]) => (
-          <button key={n} className={tem(n) ? 'marcada' : ''} aria-pressed={tem(n)} onClick={() => alternar(n, t)}>
-            {n}
-          </button>
-        ))}
-      </div>
+      <h2>Por grupo muscular</h2>
+      {Object.entries(GRUPOS).map(([grupo, itens]) => (
+        <details key={grupo} className="cartao">
+          <summary>{grupo} ({itens.filter(([n]) => tem(n)).length}/{itens.length})</summary>
+          <button onClick={() => {
+            const todos = itens.every(([n]) => tem(n))
+            const resto = local.itens.filter((i) => !itens.some(([n]) => n === i.nome))
+            alterar({ itens: todos ? resto : [...resto, ...itens.map(([nome, tipo]) => ({ nome, tipo }))] })
+          }}>{itens.every(([n]) => tem(n)) ? 'Desmarcar todos' : 'Marcar todos'}</button>
+          <div className="fichas">
+            {itens.map(([n, t]) => (
+              <button key={n} className={tem(n) ? 'marcada' : ''} aria-pressed={tem(n)} onClick={() => alternar(n, t)}>
+                {n}
+              </button>
+            ))}
+          </div>
+        </details>
+      ))}
 
       <h2>Outros equipamentos</h2>
       {proprios.map((i) => (

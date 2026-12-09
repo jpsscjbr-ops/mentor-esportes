@@ -23,16 +23,45 @@ export const TIPOS = {
   other: 'Outros (cordas, trenó, argolas…)',
 }
 
-// [nome, tipo no catálogo]
-export const SUGESTOES = [
-  ['Barra e anilhas', 'barbell'], ['Barra W', 'e-z curl bar'], ['Halteres', 'dumbbell'],
-  ['Kettlebells', 'kettlebells'], ['Polia / crossover', 'cable'], ['Máquinas guiadas', 'machine'],
-  ['Leg press', 'machine'], ['Smith', 'machine'], ['Banco', ''], ['Barra fixa', ''],
-  ['Paralelas', ''], ['Elásticos', 'bands'], ['Medicine ball', 'medicine ball'],
-  ['Bola suíça', 'exercise ball'], ['Rolo de liberação', 'foam roll'], ['Fita de suspensão (TRX)', ''],
-  ['Corda de pular', ''], ['Esteira', ''], ['Bicicleta ergométrica', ''], ['Elíptico', ''],
-  ['Remo ergômetro', ''], ['Bicicleta', ''], ['Piscina', ''], ['Pista de corrida', ''],
-]
+// Por grupo muscular: [nome, tipo no catálogo]. Mudar um nome desmarca o item já salvo.
+const g = (tipo, ...nomes) => nomes.map((n) => [n, tipo])
+export const GRUPOS = {
+  'Pesos livres e acessórios': [
+    ['Barra e anilhas', 'barbell'], ['Barra W', 'e-z curl bar'], ['Halteres', 'dumbbell'],
+    ['Kettlebells', 'kettlebells'], ...g('', 'Banco', 'Banco inclinável', 'Barra hexagonal (trap bar)', 'Caneleiras', 'Colete de peso'),
+    ['Elásticos', 'bands'], ['Medicine ball', 'medicine ball'], ['Bola suíça', 'exercise ball'],
+  ],
+  Peito: [
+    ...g('machine', 'Supino máquina', 'Supino inclinado máquina', 'Supino declinado máquina', 'Peck deck (voador)'),
+    ...g('cable', 'Polia / crossover'), ...g('', 'Banco de supino reto', 'Banco de supino inclinado', 'Banco de supino declinado'),
+  ],
+  Costas: [
+    ...g('cable', 'Puxada alta (pulley)', 'Remada baixa'),
+    ...g('machine', 'Remada máquina (articulada)', 'Remada cavalinho (T-bar)', 'Pulldown articulado', 'Pullover máquina', 'Graviton (barra fixa assistida)'),
+    ...g('', 'Barra fixa', 'Banco romano (extensão lombar)'), ...g('machine', 'Extensora lombar máquina'),
+  ],
+  Ombros: g('machine', 'Desenvolvimento máquina', 'Elevação lateral máquina', 'Crucifixo inverso máquina', 'Encolhimento máquina'),
+  'Bíceps e antebraços': [...g('machine', 'Rosca Scott máquina', 'Rosca bíceps máquina'), ...g('', 'Banco Scott', 'Rolo de punho', 'Hand grip')],
+  Tríceps: [...g('machine', 'Tríceps máquina', 'Mergulho máquina'), ...g('cable', 'Polia de tríceps (corda ou barra)'), ...g('', 'Paralelas')],
+  'Quadríceps': g('machine', 'Leg press', 'Leg press horizontal', 'Cadeira extensora', 'Hack machine', 'Agachamento pendular', 'Agachamento no cinto (belt squat)', 'Smith')
+    .concat(g('', 'Rack / gaiola de agachamento', 'Caixa (step ou box)')),
+  'Posteriores e glúteos': [
+    ...g('machine', 'Mesa flexora', 'Cadeira flexora', 'Flexora em pé', 'Elevação pélvica máquina', 'Glúteo máquina (coice)'),
+    ...g('', 'GHD (glute ham)'),
+  ],
+  'Adutores, abdutores e panturrilhas': g('machine', 'Cadeira adutora', 'Cadeira abdutora', 'Panturrilha em pé', 'Panturrilha sentado (banco sóleo)'),
+  'Abdômen e core': [
+    ...g('machine', 'Abdominal máquina', 'Rotação de tronco máquina'),
+    ...g('', 'Banco abdominal', 'Cadeira romana (elevação de pernas)', 'Roda abdominal'),
+  ],
+  'Cardio': g('', 'Esteira', 'Bicicleta ergométrica', 'Spinning', 'Air bike', 'Elíptico', 'Escada (simulador)', 'Remo ergômetro', 'Ski ergômetro', 'Corda de pular'),
+  'Funcional e mobilidade': [
+    ...g('', 'Fita de suspensão (TRX)'), ...g('other', 'Corda naval', 'Argolas', 'Trenó', 'Pneu', 'Corda de subir'),
+    ['Rolo de liberação', 'foam roll'], ...g('', 'Colchonete', 'Bosu', 'Cones e escada de agilidade'),
+  ],
+  'Ao ar livre e outros': g('', 'Bicicleta', 'Piscina', 'Pista de corrida', 'Parque / trilha', 'Quadra'),
+}
+export const SUGESTOES = Object.values(GRUPOS).flat()
 
 export const LOCAIS_PADRAO = [
   { id: 'academia', nome: 'Academia', itens: [], ocultos: [] },
