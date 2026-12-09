@@ -3,7 +3,7 @@ import { BASE_EXERCICIOS, CATEGORIAS, MUSCULOS, NIVEIS, TIPOS, disponivel } from
 import { nuvem, token } from './store'
 
 let cache
-const catalogo = () => (cache ||= fetch('/exercises.json').then((r) => {
+export const catalogo = () => (cache ||= fetch('/exercises.json').then((r) => {
   if (!r.ok) throw new Error('catálogo indisponível')
   return r.json()
 }).catch((e) => { cache = null; throw e }))

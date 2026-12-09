@@ -6,10 +6,11 @@ import Perfil from './Perfil'
 import Triagem from './Triagem'
 import Equipamentos from './Equipamentos'
 import Exercicios from './Exercicios'
+import Treino from './Treino'
 import './estilo.css'
 
-const NOMES = ['perfil', 'triagem', 'equipamentos', 'traducoes']
-const ABAS = [['', 'Início'], ['exercicios', 'Exercícios'], ['equipamentos', 'Equipamentos'], ['perfil', 'Perfil']]
+const NOMES = ['perfil', 'triagem', 'equipamentos', 'traducoes', 'treino', 'historico']
+const ABAS = [['', 'Início'], ['treino', 'Treino'], ['exercicios', 'Exercícios'], ['equipamentos', 'Aparelhos'], ['perfil', 'Perfil']]
 
 const rotaAtual = () => window.location.hash.slice(2)
 
@@ -30,10 +31,12 @@ function App() {
     setErro('')
     // Se a leitura falhar, nada é editável: evita sobrescrever a nuvem com dados vazios.
     Promise.all(NOMES.map((n) => carregar(usuario.uid, n)))
-      .then(([perfil, triagem, equipamentos, traducoes]) => setDados({
+      .then(([perfil, triagem, equipamentos, traducoes, treino, historico]) => setDados({
         perfil, triagem,
         equipamentos: equipamentos || { locais: LOCAIS_PADRAO },
         traducoes: traducoes || {},
+        treino: treino || { atual: null },
+        historico: historico || {},
       }))
       .catch((e) => setErro(e.message))
   }, [usuario])
@@ -71,6 +74,7 @@ function App() {
     triagem: <Triagem {...props} />,
     equipamentos: <Equipamentos {...props} />,
     exercicios: <Exercicios {...props} />,
+    treino: <Treino {...props} />,
   }
 
   return (
@@ -107,7 +111,7 @@ function Inicio({ dados }) {
       {dados.triagem?.alerta && !dados.triagem.liberado && (
         <p className="alerta">Sua triagem indica que você deve passar por avaliação médica antes de treinar com intensidade.</p>
       )}
-      <p className="suave">Próximas fases: registro de treino e plano semanal com IA.</p>
+      <p className="suave">Próximas fases: plano semanal com IA.</p>
       {nuvem
         ? <button onClick={sair}>Sair da conta</button>
         : <p className="suave">Modo local: os dados ficam só neste aparelho. Configure o Firebase para sincronizar.</p>}
