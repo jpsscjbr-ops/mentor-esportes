@@ -27,8 +27,10 @@ export default function Plano({ dados, gravar }) {
   useEffect(() => { catalogo().then(setLista).catch((e) => setEstado(e.message)) }, [])
 
   const dias = ORDEM.filter((d) => perfil?.dias?.includes(d))
-  const localDe = (d) => (locais.some((l) => l.id === onde[d]) ? onde[d] : locais[0].id)
-  const bloqueio = !perfil ? ['perfil', 'Preencha o perfil e o objetivo.']
+  const ativos = locais.filter((l) => !l.indisponivel)
+  const localDe = (d) => (ativos.some((l) => l.id === onde[d]) ? onde[d] : ativos[0]?.id)
+  const bloqueio = !ativos.length ? ['equipamentos', 'Marque pelo menos um local como disponível em Aparelhos.']
+    : !perfil ? ['perfil', 'Preencha o perfil e o objetivo.']
     : !dias.length ? ['perfil', 'Marque os dias disponíveis no perfil.']
     : !triagem ? ['triagem', 'Responda a triagem de saúde.']
     : triagem.alerta && !triagem.liberado ? ['triagem', 'A triagem pede avaliação médica antes de gerar treino.'] : null
@@ -135,10 +137,11 @@ export default function Plano({ dados, gravar }) {
       {dias.map((d) => (
         <label key={d}>{d}: onde?
           <select value={localDe(d)} onChange={(e) => setOnde({ ...onde, [d]: e.target.value })}>
-            {locais.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
+            {ativos.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
           </select>
         </label>
       ))}
+      {ativos.length < locais.length && <p className="suave">Locais indisponíveis ficam de fora. Mude em Aparelhos.</p>}
       <label>Pedido para esta semana (opcional)<textarea rows="2" value={pedido} placeholder="Ex.: joguei bola ontem, poupar pernas" onChange={(e) => setPedido(e.target.value)} /></label>
       <button className="primario" disabled={gerando || !lista.length || !nuvem} onClick={gerar}>{plano.atual ? 'Gerar nova semana' : 'Gerar plano'}</button>
       {!nuvem && <p className="suave">Disponível só com login (Firebase configurado).</p>}

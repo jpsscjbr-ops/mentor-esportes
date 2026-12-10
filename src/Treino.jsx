@@ -62,7 +62,7 @@ export default function Treino({ dados, gravar }) {
         <h1>Treino</h1>
         <p className="suave">Começar um treino em:</p>
         <div className="fichas">
-          {locais.map((l) => <button key={l.id} className="marcada" onClick={() => novo([], l.id)}>{l.nome}</button>)}
+          {locais.filter((l) => !l.indisponivel).map((l) => <button key={l.id} className="marcada" onClick={() => novo([], l.id)}>{l.nome}</button>)}
         </div>
         <h2>Histórico</h2>
         {!historico.length && <p className="suave">Nenhum treino registrado.</p>}

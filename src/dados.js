@@ -59,7 +59,7 @@ export const GRUPOS = {
     ...g('', 'Fita de suspensão (TRX)'), ...g('other', 'Corda naval', 'Argolas', 'Trenó', 'Pneu', 'Corda de subir'),
     ['Rolo de liberação', 'foam roll'], ...g('', 'Colchonete', 'Bosu', 'Cones e escada de agilidade'),
   ],
-  'Ao ar livre e outros': g('', 'Bicicleta', 'Piscina', 'Pista de corrida', 'Parque / trilha', 'Quadra'),
+  'Ao ar livre e outros': g('', 'Rua / calçada', 'Bicicleta', 'Piscina', 'Pista de corrida', 'Parque / trilha', 'Quadra'),
 }
 export const SUGESTOES = Object.values(GRUPOS).flat()
 

@@ -48,6 +48,7 @@ export default async function handler(req, res) {
     const prompt = `Você é um preparador físico. Monte UMA semana de treino em português do Brasil.
 Regras obrigatórias:
 - Uma sessão para cada item de "dias", respeitando "minutos" (inclua aquecimento).
+- Use somente os locais dos dias pedidos. Em local sem aparelhos, prefira corrida, caminhada e exercícios com o peso do corpo; em rua ou ao ar livre, corrida é a base.
 - Musculação: use somente ids de "candidatos" do local daquele dia ([id, nome, músculo, equipamento]). Não escolha máquina que não esteja em "equipamentos" do local.
 - Corrida, bicicleta, esporte ou aquecimento: tipo "cardio", id null, com nome, min e a intensidade (esforço 0-10) em obs.
 - Respeite lesões. Se houver dor no histórico, não progrida e evite o que a provoca.

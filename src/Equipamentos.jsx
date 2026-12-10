@@ -24,10 +24,16 @@ export default function Equipamentos({ dados, gravar }) {
       <div className="fichas">
         {locais.map((l) => (
           <button key={l.id} className={l.id === local.id ? 'marcada' : ''} onClick={() => setId(l.id)}>
-            {l.nome} ({l.itens.length})
+            {l.nome} ({l.itens.length}){l.indisponivel ? ' · indisponível' : ''}
           </button>
         ))}
       </div>
+
+      <label className="caixa">
+        <input type="checkbox" checked={!local.indisponivel} onChange={(e) => alterar({ indisponivel: !e.target.checked })} />
+        Posso treinar em “{local.nome}” agora
+      </label>
+      {locais.every((l) => l.indisponivel) && <p className="alerta">Nenhum local está disponível: o plano não poderá ser gerado.</p>}
 
       <h2>Por grupo muscular</h2>
       {Object.entries(GRUPOS).map(([grupo, itens]) => (
