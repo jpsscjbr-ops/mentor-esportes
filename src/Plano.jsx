@@ -33,6 +33,7 @@ export default function Plano({ dados, gravar }) {
     : !triagem ? ['triagem', 'Responda a triagem de saúde.']
     : triagem.alerta && !triagem.liberado ? ['triagem', 'A triagem pede avaliação médica antes de gerar treino.'] : null
 
+  const regras = [...FICHAS, ...dados.fichas.lista.filter((f) => f.estado === 'aprovada')]
   const hoje = new Date().toLocaleDateString('sv')
   const fase = ciclo(hoje, perfil?.dataAlvo)
   const seteDias = new Date(Date.now() - 6 * 86400000).toLocaleDateString('sv')
@@ -45,6 +46,7 @@ export default function Plano({ dados, gravar }) {
     try {
       const usados = [...new Set(dias.map(localDe))].map((id) => locais.find((l) => l.id === id))
       const corpo = {
+        fichas: regras.map(({ id, texto }) => ({ id, texto })),
         hoje, ciclo: fase, kmUltimos7Dias: kmRecentes,
         perfil, pedido,
         triagem: { alerta: triagem.alerta, liberado: triagem.liberado },
@@ -122,7 +124,7 @@ export default function Plano({ dados, gravar }) {
             </div>
           ))}
           {s.fichas.map((id) => {
-            const f = FICHAS.find((x) => x.id === id)
+            const f = regras.find((x) => x.id === id)
             return f && <p key={id} className="suave">{f.texto} <em>{f.fonte}</em></p>
           })}
           <button className="primario" onClick={() => treinar(s)}>Treinar agora</button>

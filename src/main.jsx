@@ -8,9 +8,10 @@ import Equipamentos from './Equipamentos'
 import Exercicios from './Exercicios'
 import Treino from './Treino'
 import Plano from './Plano'
+import Ciencia from './Ciencia'
 import './estilo.css'
 
-const NOMES = ['perfil', 'triagem', 'equipamentos', 'traducoes', 'treino', 'historico', 'plano']
+const NOMES = ['perfil', 'triagem', 'equipamentos', 'traducoes', 'treino', 'historico', 'plano', 'fichas']
 const ABAS = [['', 'Início'], ['plano', 'Plano'], ['treino', 'Treino'], ['exercicios', 'Exercícios'], ['equipamentos', 'Aparelhos'], ['perfil', 'Perfil']]
 
 const rotaAtual = () => window.location.hash.slice(2)
@@ -32,13 +33,14 @@ function App() {
     setErro('')
     // Se a leitura falhar, nada é editável: evita sobrescrever a nuvem com dados vazios.
     Promise.all(NOMES.map((n) => carregar(usuario.uid, n)))
-      .then(([perfil, triagem, equipamentos, traducoes, treino, historico, plano]) => setDados({
+      .then(([perfil, triagem, equipamentos, traducoes, treino, historico, plano, fichas]) => setDados({
         perfil, triagem,
         equipamentos: equipamentos || { locais: LOCAIS_PADRAO },
         traducoes: traducoes || {},
         treino: treino || { atual: null },
         historico: historico || {},
         plano: plano || {},
+        fichas: fichas || { lista: [] },
       }))
       .catch((e) => setErro(e.message))
   }, [usuario])
@@ -78,6 +80,7 @@ function App() {
     exercicios: <Exercicios {...props} />,
     treino: <Treino {...props} />,
     plano: <Plano {...props} />,
+    ciencia: <Ciencia {...props} />,
   }
 
   return (
@@ -111,6 +114,7 @@ function Inicio({ dados }) {
           <strong>{feito ? '✓ Feito' : acao}</strong>
         </a>
       ))}
+      <a href="#/ciencia" className="cartao linha"><span>Ciência: regras e estudos</span><strong>Abrir</strong></a>
       {dados.triagem?.alerta && !dados.triagem.liberado && (
         <p className="alerta">Sua triagem indica que você deve passar por avaliação médica antes de treinar com intensidade.</p>
       )}
