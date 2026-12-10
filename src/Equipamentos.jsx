@@ -54,27 +54,30 @@ export default function Equipamentos({ dados, gravar }) {
         </details>
       ))}
 
-      <h2>Outros equipamentos</h2>
+      {proprios.length > 0 && <h2>Equipamentos adicionados por você</h2>}
       {proprios.map((i) => (
         <div key={i.nome} className="cartao linha">
           <span>{i.nome}<br /><small className="suave">{TIPOS[i.tipo]}</small></span>
           <button onClick={() => alternar(i.nome, i.tipo)}>Remover</button>
         </div>
       ))}
+      <details className="cartao">
+      <summary>Adicionar equipamento que não está na lista (opcional)</summary>
       <form onSubmit={(e) => {
         e.preventDefault()
         const n = nome.trim()
         if (n && !tem(n)) alterar({ itens: [...local.itens, { nome: n, tipo }] })
         setNome(''); setTipo('')
       }}>
-        <label>Nome<input value={nome} required placeholder="Ex.: cadeira extensora" onChange={(e) => setNome(e.target.value)} /></label>
+        <label>Nome<input value={nome} placeholder="Ex.: cadeira extensora" onChange={(e) => setNome(e.target.value)} /></label>
         <label>Tipo no catálogo
           <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
             {Object.entries(TIPOS).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
           </select>
         </label>
-        <button className="primario">Adicionar em {local.nome}</button>
+        <button className="primario" disabled={!nome.trim()}>Adicionar em {local.nome}</button>
       </form>
+      </details>
 
       {local.ocultos.length > 0 && (
         <button onClick={() => alterar({ ocultos: [] })}>
@@ -82,16 +85,18 @@ export default function Equipamentos({ dados, gravar }) {
         </button>
       )}
 
-      <h2>Novo local</h2>
+      <details className="cartao">
+      <summary>Criar outro local (opcional)</summary>
       <form onSubmit={(e) => {
         e.preventDefault()
         const novo = { id: `local-${Date.now()}`, nome: novoLocal.trim(), itens: [], ocultos: [] }
         if (!novo.nome) return
         gravarLocais([...locais, novo]); setId(novo.id); setNovoLocal('')
       }}>
-        <label>Nome do local<input value={novoLocal} required placeholder="Ex.: academia do prédio" onChange={(e) => setNovoLocal(e.target.value)} /></label>
-        <button>Criar local</button>
+        <label>Nome do local<input value={novoLocal} placeholder="Ex.: academia do prédio" onChange={(e) => setNovoLocal(e.target.value)} /></label>
+        <button disabled={!novoLocal.trim()}>Criar local</button>
       </form>
+      </details>
       {locais.length > 1 && (
         <button onClick={() => {
           if (!window.confirm(`Excluir o local "${local.nome}"?`)) return
