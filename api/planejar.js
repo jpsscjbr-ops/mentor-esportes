@@ -52,6 +52,7 @@ Regras obrigatórias:
 - Use somente os locais dos dias pedidos. Em local sem aparelhos, prefira corrida, caminhada e exercícios com o peso do corpo; em rua ou ao ar livre, corrida é a base.
 - Musculação: use somente ids de "candidatos" do local daquele dia ([id, nome, músculo, equipamento]). Não escolha máquina que não esteja em "equipamentos" do local.
 - Corrida, bicicleta, esporte ou aquecimento: tipo "cardio", id null, com nome, min e a intensidade (esforço 0-10) em obs.
+- No histórico, séries de cardio trazem min, km, fc, esforço, cadência etc.: use ritmo (min/km), FC e esforço para calibrar a carga.
 - Respeite lesões. Se houver dor no histórico, não progrida e evite o que a provoca.
 - Iniciante: volume moderado, deixando 2 a 3 repetições na reserva.
 - Se houver "ciclo", siga a fase e o foco dele; se "leve" for true, reduza o volume.

@@ -9,10 +9,11 @@ import Exercicios from './Exercicios'
 import Treino from './Treino'
 import Plano from './Plano'
 import Ciencia from './Ciencia'
+import Atividade from './Atividade'
 import './estilo.css'
 
 const NOMES = ['perfil', 'triagem', 'equipamentos', 'traducoes', 'treino', 'historico', 'plano', 'fichas']
-const ABAS = [['', 'Início'], ['plano', 'Plano'], ['treino', 'Treino'], ['exercicios', 'Exercícios'], ['equipamentos', 'Aparelhos'], ['perfil', 'Perfil']]
+const ABAS = [['', 'Início'], ['plano', 'Plano'], ['treino', 'Treino'], ['atividade', 'Atividade'], ['exercicios', 'Exercícios'], ['equipamentos', 'Aparelhos'], ['perfil', 'Perfil']]
 
 const rotaAtual = () => window.location.hash.slice(2)
 
@@ -79,6 +80,7 @@ function App() {
     equipamentos: <Equipamentos {...props} />,
     exercicios: <Exercicios {...props} />,
     treino: <Treino {...props} />,
+    atividade: <Atividade {...props} />,
     plano: <Plano {...props} />,
     ciencia: <Ciencia {...props} />,
   }
