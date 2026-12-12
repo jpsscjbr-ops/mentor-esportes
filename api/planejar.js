@@ -1,5 +1,6 @@
 // Função da Vercel: gera a semana de treino com o Gemini e valida a resposta.
 import { autorizado } from './_auth.js'
+import { gerarJSON, msgErro } from './_ia.js'
 import { FICHAS } from '../src/fichas.js'
 
 export const config = { maxDuration: 60 }
@@ -35,7 +36,7 @@ export function validar(saida, pedido) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ erro: 'use POST' })
   const { GEMINI_API_KEY, ALLOWED_EMAIL, VITE_FIREBASE_API_KEY } = process.env
-  if (!GEMINI_API_KEY || !ALLOWED_EMAIL || !VITE_FIREBASE_API_KEY) {
+  if (!(GEMINI_API_KEY || process.env.GROQ_API_KEY) || !ALLOWED_EMAIL || !VITE_FIREBASE_API_KEY) {
     return res.status(500).json({ erro: 'variáveis de ambiente incompletas na Vercel' })
   }
   try {
@@ -63,24 +64,12 @@ Responda só JSON: {"resumo": string, "sessoes": [{"dia": string, "titulo": stri
 FICHAS: ${JSON.stringify(p.fichas)}
 DADOS: ${JSON.stringify(p)}`
 
-    const modelos = [process.env.GEMINI_MODEL_PLANO || 'gemini-3.8-flash', process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite']
-    let r
-    for (const modelo of modelos) {
-      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }),
-      })
-      if (r.ok) break
-      console.error(modelo, r.status, await r.text())
-    }
-    if (!r.ok) return res.status(502).json({ erro: r.status === 429 ? 'limite gratuito do Gemini atingido' : `Gemini respondeu ${r.status}` })
-    const partes = (await r.json()).candidates[0].content.parts
-    const plano = validar(JSON.parse(partes.map((x) => x.text || '').join('')), p)
+    const saida = await gerarJSON(prompt, [process.env.GEMINI_MODEL_PLANO || 'gemini-3.8-flash', process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'])
+    const plano = validar(saida, p)
     if (!plano.sessoes.length) return res.status(502).json({ erro: 'a IA não gerou sessões válidas; tente de novo' })
     return res.status(200).json(plano)
   } catch (e) {
     console.error(e)
-    return res.status(502).json({ erro: 'falha ao gerar o plano' })
+    return res.status(502).json({ erro: msgErro(e, 'falha ao gerar o plano') })
   }
 }

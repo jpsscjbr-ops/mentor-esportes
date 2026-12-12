@@ -1,4 +1,5 @@
 // Função da Vercel: traduz UM exercício do catálogo com o Gemini. Só o e-mail autorizado usa.
+import { gerarJSON, msgErro } from './_ia.js'
 import { BASE_EXERCICIOS } from '../src/dados.js'
 
 export default async function handler(req, res) {
@@ -7,7 +8,7 @@ export default async function handler(req, res) {
     GEMINI_API_KEY, ALLOWED_EMAIL, VITE_FIREBASE_API_KEY,
     GEMINI_MODEL = 'gemini-3.5-flash-lite',
   } = process.env
-  if (!GEMINI_API_KEY || !ALLOWED_EMAIL || !VITE_FIREBASE_API_KEY) {
+  if (!(GEMINI_API_KEY || process.env.GROQ_API_KEY) || !ALLOWED_EMAIL || !VITE_FIREBASE_API_KEY) {
     return res.status(500).json({ erro: 'variáveis de ambiente incompletas na Vercel' })
   }
 
@@ -27,29 +28,14 @@ export default async function handler(req, res) {
     const ex = catalogo.find((e) => e.id === req.body?.id)
     if (!ex) return res.status(404).json({ erro: 'exercício não encontrado' })
 
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text:
-            'Traduza para português do Brasil, com termos usados em academias. ' +
-            'Responda só JSON no formato {"nome": string, "passos": string[]}.\n' +
-            JSON.stringify({ nome: ex.name, passos: ex.instructions }) }] }],
-          generationConfig: { responseMimeType: 'application/json' },
-        }),
-      },
-    )
-    if (r.status === 429) return res.status(429).json({ erro: 'limite gratuito do Gemini atingido' })
-    if (!r.ok) return res.status(502).json({ erro: `Gemini respondeu ${r.status}` })
-    const saida = JSON.parse((await r.json()).candidates[0].content.parts[0].text)
+    const saida = await gerarJSON('Traduza para português do Brasil, com termos usados em academias. Responda só JSON no formato {"nome": string, "passos": string[]}.
+' + JSON.stringify({ nome: ex.name, passos: ex.instructions }), [GEMINI_MODEL])
     if (typeof saida.nome !== 'string' || !Array.isArray(saida.passos) || !saida.passos.every((p) => typeof p === 'string')) {
       return res.status(502).json({ erro: 'resposta inválida da IA' })
     }
     return res.status(200).json({ nome: saida.nome, passos: saida.passos })
   } catch (e) {
     console.error(e)
-    return res.status(502).json({ erro: 'falha na tradução' })
+    return res.status(502).json({ erro: msgErro(e, 'falha na tradução') })
   }
 }
