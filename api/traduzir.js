@@ -28,8 +28,7 @@ export default async function handler(req, res) {
     const ex = catalogo.find((e) => e.id === req.body?.id)
     if (!ex) return res.status(404).json({ erro: 'exercício não encontrado' })
 
-    const saida = await gerarJSON('Traduza para português do Brasil, com termos usados em academias. Responda só JSON no formato {"nome": string, "passos": string[]}.
-' + JSON.stringify({ nome: ex.name, passos: ex.instructions }), [GEMINI_MODEL])
+    const saida = await gerarJSON('Traduza para português do Brasil, com termos usados em academias. Responda só JSON no formato {"nome": string, "passos": string[]}.\n' + JSON.stringify({ nome: ex.name, passos: ex.instructions }), [GEMINI_MODEL])
     if (typeof saida.nome !== 'string' || !Array.isArray(saida.passos) || !saida.passos.every((p) => typeof p === 'string')) {
       return res.status(502).json({ erro: 'resposta inválida da IA' })
     }
