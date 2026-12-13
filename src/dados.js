@@ -71,8 +71,18 @@ export const LOCAIS_PADRAO = [
 
 // Exercícios possíveis num local: sem equipamento, peso do corpo ou tipo disponível,
 // menos os que o usuário marcou como impossíveis ali.
+// Exercícios "sem equipamento" que na prática exigem uma estrutura (barra, banco, paralelas…).
+const EXIGE = [
+  [/inverted row|pull-?up|chin-?up|hanging|muscle.up/i, /barra fixa|graviton|argola|trx|suspens|corda de subir/i],
+  [/glute ham raise/i, /banco romano|cadeira romana|glute/i],
+  [/bench dips|dips - triceps/i, /paralela|banco|cadeira/i],
+  [/bench jump|flat bench|step-up|decline (crunch|oblique|reverse)/i, /banco|degrau|caixa/i],
+]
+
 export function disponivel(exercicio, local) {
   if (local.ocultos.includes(exercicio.id)) return false
   const eq = exercicio.equipment
-  return !eq || eq === 'body only' || local.itens.some((i) => i.tipo === eq)
+  if (eq && eq !== 'body only') return local.itens.some((i) => i.tipo === eq)
+  const regra = EXIGE.find(([nome]) => nome.test(exercicio.name))
+  return !regra || local.itens.some((i) => regra[1].test(i.nome || i.name || ''))
 }

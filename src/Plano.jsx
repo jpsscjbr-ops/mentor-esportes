@@ -73,6 +73,28 @@ export default function Plano({ dados, gravar }) {
     setGerando(false)
   }
 
+  // Traduz de uma vez (e guarda) os exercícios do plano que ainda estão em inglês.
+  const [traduzindo, setTraduzindo] = useState(false)
+  const faltam = [...new Set((plano.atual?.sessoes || []).flatMap((s) => s.itens.map((i) => i.id)).filter((id) => id && !traducoes[id]))]
+  useEffect(() => {
+    if (!nuvem || !faltam.length || traduzindo) return
+    setTraduzindo(true)
+    ;(async () => {
+      try {
+        for (let k = 0; k < faltam.length; k += 12) {
+          const r = await fetch('/api/traduzir', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
+            body: JSON.stringify({ ids: faltam.slice(k, k + 12) }),
+          })
+          const c = await r.json().catch(() => ({}))
+          if (!r.ok) break
+          gravar('traducoes', c.traducoes || {}, true)
+        }
+      } finally { setTraduzindo(false) }
+    })()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plano.atual?.data, faltam.length === 0])
   const exercicio = (id) => lista.find((e) => e.id === id)
   const nomeDe = (i) => (i.id && (traducoes[i.id]?.nome || exercicio(i.id)?.name)) || i.nome
   const alvo = (i) => [
@@ -118,7 +140,7 @@ export default function Plano({ dados, gravar }) {
               <small>{alvo(i)}</small>
               {exercicio(i.id) && (
                 <details>
-                  <summary>Como fazer</summary>
+                  <summary>Como fazer{traduzindo && !traducoes[i.id] ? ' (traduzindo…)' : ''}</summary>
                   <div className="grade">{exercicio(i.id).images.map((img) => <img key={img} src={`${BASE_EXERCICIOS}exercises/${img}`} alt="" loading="lazy" crossOrigin="anonymous" />)}</div>
                   <ol>{(traducoes[i.id]?.passos || exercicio(i.id).instructions).map((x) => <li key={x}>{x}</li>)}</ol>
                 </details>

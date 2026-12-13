@@ -23,16 +23,19 @@ export default async function handler(req, res) {
       return res.status(403).json({ erro: 'acesso não autorizado' })
     }
 
-    // O texto vem sempre do catálogo, nunca do navegador.
+    // O texto vem sempre do catálogo, nunca do navegador. Aceita até 12 ids por chamada (poupa cota).
+    const ids = [...new Set(Array.isArray(req.body?.ids) ? req.body.ids : [req.body?.id])].slice(0, 12)
     const catalogo = await fetch(`${BASE_EXERCICIOS}dist/exercises.json`).then((r) => r.json())
-    const ex = catalogo.find((e) => e.id === req.body?.id)
-    if (!ex) return res.status(404).json({ erro: 'exercício não encontrado' })
+    const lista = ids.map((id) => catalogo.find((e) => e.id === id)).filter(Boolean)
+    if (!lista.length) return res.status(404).json({ erro: 'exercício não encontrado' })
 
-    const saida = await gerarJSON('Traduza para português do Brasil, com termos usados em academias. Responda só JSON no formato {"nome": string, "passos": string[]}.\n' + JSON.stringify({ nome: ex.name, passos: ex.instructions }), [GEMINI_MODEL])
-    if (typeof saida.nome !== 'string' || !Array.isArray(saida.passos) || !saida.passos.every((p) => typeof p === 'string')) {
-      return res.status(502).json({ erro: 'resposta inválida da IA' })
-    }
-    return res.status(200).json({ nome: saida.nome, passos: saida.passos })
+    const saida = await gerarJSON('Traduza para português do Brasil, com termos usados em academias. Responda só JSON no formato {"itens": [{"id": string, "nome": string, "passos": string[]}]}, um item por exercício, mantendo o id.\n' + JSON.stringify(lista.map((e) => ({ id: e.id, nome: e.name, passos: e.instructions }))), [GEMINI_MODEL])
+    const ok = (x) => x && typeof x.nome === 'string' && Array.isArray(x.passos) && x.passos.every((p) => typeof p === 'string')
+    const itens = (saida.itens || []).filter((x) => lista.some((e) => e.id === x.id) && ok(x))
+    if (!itens.length) return res.status(502).json({ erro: 'resposta inválida da IA' })
+    const mapa = Object.fromEntries(itens.map((x) => [x.id, { nome: x.nome, passos: x.passos }]))
+    // Compatível com chamada de um id só.
+    return res.status(200).json(req.body?.id && !req.body?.ids ? mapa[req.body.id] || {} : { traducoes: mapa })
   } catch (e) {
     console.error(e)
     return res.status(502).json({ erro: msgErro(e, 'falha na tradução') })

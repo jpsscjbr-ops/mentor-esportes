@@ -2,13 +2,13 @@
   color-scheme: light dark;
   --fundo: #f2f0e9; --cartao: #fbfaf6; --texto: #12161a; --suave: #5d6560; --borda: #d9d5c8;
   --marca: #12161a; --acento: #c4ee2f; --prim-bg: #12161a; --prim-fg: #c4ee2f;
-  --alerta: #ffefba; --texto-alerta: #5c3a00; --raio: 14px;
+  --alerta: #ecf5c4; --texto-alerta: #2b3800; --raio: 14px;
   --display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --fundo: #0c1013; --cartao: #141a1f; --texto: #eef2ea; --suave: #8f9a94; --borda: #242d33;
-    --marca: #c4ee2f; --prim-bg: #c4ee2f; --prim-fg: #0c1013; --alerta: #3d2f0b; --texto-alerta: #ffe3a3;
+    --marca: #c4ee2f; --prim-bg: #c4ee2f; --prim-fg: #0c1013; --alerta: #222c0d; --texto-alerta: #dff29b;
   }
 }
 * { box-sizing: border-box; }
@@ -18,6 +18,8 @@ main { max-width: 640px; margin: 0 auto; padding: 14px 16px 104px; display: flex
 form { display: flex; flex-direction: column; gap: 12px; }
 h1, .num, .logo { font-family: var(--display); font-variant-numeric: tabular-nums; }
 h1 { font-size: 2.2rem; font-weight: 700; line-height: 1; text-transform: uppercase; letter-spacing: .01em; margin: 8px 0 2px; }
+h1::after { content: ''; display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--acento); margin-top: 8px; }
+input[type=checkbox], input[type=radio] { accent-color: var(--marca); width: 20px; height: 20px; min-height: 0; padding: 0; }
 h2 { display: flex; align-items: center; gap: 8px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--suave); margin: 14px 0 0; }
 h2::before { content: ''; width: 16px; height: 4px; border-radius: 2px; background: var(--marca); }
 p, figure, ol { margin: 0; }
@@ -52,7 +54,7 @@ button:disabled { opacity: .45; cursor: default; }
 .exercicio img { width: 72px; height: 56px; object-fit: cover; border-radius: 8px; }
 .mini { width: 120px; border-radius: 8px; }
 .suave { color: var(--suave); font-size: .9rem; }
-.alerta { background: var(--alerta); color: var(--texto-alerta); border-left: 4px solid #e0a100; border-radius: 10px; padding: 12px; }
+.alerta { background: var(--alerta); color: var(--texto-alerta); border-left: 4px solid var(--marca); border-radius: 10px; padding: 12px; }
 .caixa { flex-direction: row; align-items: center; gap: 8px; margin-top: 8px; }
 .caixa input { width: 22px; min-height: 22px; }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

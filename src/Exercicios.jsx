@@ -39,7 +39,7 @@ export default function Exercicios({ dados, gravar }) {
 
   return (
     <>
-      <h1>Exercícios</h1>
+      <h1>Catálogo</h1>
       <input type="search" aria-label="Buscar" placeholder="Buscar (nomes em inglês)" value={f.busca}
         onChange={(e) => mudar({ busca: e.target.value })} />
       <select aria-label="Local" value={f.localId} onChange={(e) => mudar({ localId: e.target.value })}>
