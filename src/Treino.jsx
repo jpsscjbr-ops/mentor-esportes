@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { BASE_EXERCICIOS, disponivel } from './dados'
 import { catalogo } from './Exercicios'
+import BlocoForm from './Bloco'
+import { blocoParaItem, blocoVazio, resumoAtiv } from './ativ'
 
 const CAMPOS = {
   forca: [['carga', 'kg'], ['reps', 'reps'], ['esforco', 'esforço 0-10']],
@@ -9,7 +11,7 @@ const CAMPOS = {
 const hoje = () => new Date().toLocaleDateString('sv')
 const dataBR = (d) => d.split('-').reverse().join('/')
 const sem = (s) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-const resumo = (item) => item.series
+const resumo = (item) => item.ativ ? resumoAtiv(item.ativ, item.series[0]) : item.series
   .map((s) => CAMPOS[item.tipo].filter(([c]) => s[c]).map(([c, r]) => (c === 'esforco' ? `esf. ${s[c]}` : `${s[c]} ${r}`)).join(' × '))
   .filter(Boolean).join(' | ')
 let fimDescanso = 0 // sobrevive à troca de aba
@@ -43,6 +45,7 @@ export default function Treino({ dados, gravar }) {
   const historico = Object.values(dados.historico).sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id)
   const [lista, setLista] = useState([])
   const [busca, setBusca] = useState('')
+  const [novoCardio, setNovoCardio] = useState(() => blocoVazio('cardio', 'Volta à calma'))
   useEffect(() => { catalogo().then(setLista).catch(() => {}) }, [])
 
   const gravarAtual = (t) => gravar('treino', { atual: t })
@@ -105,13 +108,13 @@ export default function Treino({ dados, gravar }) {
       {atual.itens.map((item, i) => (
         <div key={i} className="cartao bloco">
           <div className="linha">
-            <strong>{item.nome}</strong>
+            <strong>{item.papel ? `${item.papel}: ` : ''}{item.nome}</strong>
             <button aria-label={`Remover ${item.nome}`} onClick={() => mudar({ itens: atual.itens.filter((_, j) => j !== i) })}>✕</button>
           </div>
           {item.img && <img className="mini" src={`${BASE_EXERCICIOS}exercises/${item.img}`} alt="" crossOrigin="anonymous" />}
           {item.alvo && <small>Meta: {item.alvo}</small>}
           {anterior(item.nome) && <small className="suave">Última vez, {anterior(item.nome)}</small>}
-          {item.series.map((serie, k) => (
+          {item.ativ ? <p className="resumo-vivo num">{resumo(item)}</p> : item.series.map((serie, k) => (
             <div key={k} className="serie">
               <span>{k + 1}</span>
               {CAMPOS[item.tipo].map(([campo, rotulo]) => (
@@ -121,7 +124,7 @@ export default function Treino({ dados, gravar }) {
               ))}
             </div>
           ))}
-          <div className="fichas">
+          <div className="fichas" hidden={Boolean(item.ativ)}>
             <button onClick={() => mudarItem(i, { series: [...item.series, { ...item.series.at(-1) }] })}>+ Série</button>
             {item.series.length > 1 && <button onClick={() => mudarItem(i, { series: item.series.slice(0, -1) })}>− Série</button>}
           </div>
@@ -139,6 +142,14 @@ export default function Treino({ dados, gravar }) {
           <button onClick={() => adicionar(busca.trim(), 'cardio')}>+ “{busca.trim()}” (tempo/distância)</button>
         </div>
       )}
+
+      <h2>Adicionar cardio à sessão</h2>
+      <p className="suave">Por exemplo, o cardio depois da musculação. Fica como um bloco separado, na mesma sessão.</p>
+      <BlocoForm b={novoCardio} rotulo="Novo bloco" historico={dados.historico} onChange={setNovoCardio} />
+      <button disabled={!blocoParaItem(novoCardio)} onClick={() => {
+        mudar({ itens: [...atual.itens, blocoParaItem(novoCardio)] })
+        setNovoCardio(blocoVazio('cardio', 'Volta à calma'))
+      }}>Adicionar bloco de cardio</button>
 
       <label>Dor ou sintoma (deixe vazio se não houve)<input value={atual.dor} onChange={(e) => mudar({ dor: e.target.value })} /></label>
       {atual.dor && <p className="alerta">Não aumente a carga enquanto houver dor, e procure um profissional se ela persistir. Dor no peito, desmaio ou falta de ar fora do normal pedem atendimento de urgência.</p>}

@@ -10,10 +10,12 @@ import Treino from './Treino'
 import Plano from './Plano'
 import Ciencia from './Ciencia'
 import Atividade from './Atividade'
+import '@fontsource/barlow-condensed/latin-600.css'
+import '@fontsource/barlow-condensed/latin-700.css'
 import './estilo.css'
 
 const NOMES = ['perfil', 'triagem', 'equipamentos', 'traducoes', 'treino', 'historico', 'plano', 'fichas']
-const ABAS = [['', 'Início'], ['plano', 'Plano'], ['treino', 'Treino'], ['atividade', 'Atividade'], ['exercicios', 'Exercícios'], ['equipamentos', 'Aparelhos'], ['perfil', 'Perfil']]
+const ABAS = [['', 'Início'], ['plano', 'Plano'], ['treino', 'Treino'], ['atividade', 'Atividade'], ['exercicios', 'Catálogo'], ['equipamentos', 'Aparelhos'], ['perfil', 'Perfil']]
 
 const rotaAtual = () => window.location.hash.slice(2)
 
@@ -55,7 +57,8 @@ function App() {
   if (!usuario) {
     return (
       <div className="centro">
-        <h1>Mentor de Esportes</h1>
+        <div className="logo grande">MENTOR<i>/</i>ESPORTES</div>
+        <p className="suave">Seu treinador de bolso</p>
         <button className="primario" onClick={() => entrar().catch((e) => setErro(e.message))}>
           Entrar com Google
         </button>
@@ -93,37 +96,86 @@ function App() {
       </main>
       <nav>
         {ABAS.map(([id, nome]) => (
-          <a key={id} href={`#/${id}`} className={rota === id ? 'ativa' : ''}>{nome}</a>
+          <a key={id} href={`#/${id}`} className={rota === id ? 'ativa' : ''} aria-current={rota === id ? 'page' : undefined}>
+            <span className="ico"><Icone nome={id} /></span>{nome}
+          </a>
         ))}
       </nav>
     </>
   )
 }
 
+const ICONES = {
+  '': 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  plano: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  treino: 'M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11',
+  atividade: 'M3 12h4l2-6 4 12 2-6h6',
+  exercicios: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  equipamentos: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4',
+  perfil: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+}
+function Icone({ nome }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONES[nome]} />
+    </svg>
+  )
+}
+
+const INICIAL_DIA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 function Inicio({ dados }) {
+  const chave = (d) => d.toLocaleDateString('sv')
+  const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d })
+  const sessoes = Object.values(dados.historico)
+  const semana = sessoes.filter((s) => s.data >= chave(dias[0]))
+  const series = semana.flatMap((s) => s.itens).filter((i) => i.tipo === 'cardio').map((i) => i.series[0] || {})
+  const min = Math.round(series.reduce((n, s) => n + (+s.min || 0), 0))
+  const km = +series.reduce((n, s) => n + (+s.km || 0), 0).toFixed(1)
+  const abrev = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][new Date().getDay()]
+  const sessaoHoje = dados.plano.atual?.sessoes.find((s) => s.dia === abrev)
   const itens = dados.equipamentos.locais.reduce((n, l) => n + l.itens.length, 0)
   const passos = [
     ['perfil', 'Perfil e objetivo', Boolean(dados.perfil), 'Preencher'],
     ['triagem', 'Triagem de saúde', Boolean(dados.triagem), 'Responder'],
     ['equipamentos', 'Equipamentos disponíveis', itens > 0, 'Informar'],
-  ]
+  ].filter((p) => !p[2])
   return (
     <>
-      <h1>Mentor de Esportes</h1>
-      {passos.map(([rota, nome, feito, acao]) => (
-        <a key={rota} href={`#/${rota}`} className="cartao linha">
-          <span>{nome}</span>
-          <strong>{feito ? '✓ Feito' : acao}</strong>
-        </a>
-      ))}
-      <a href="#/ciencia" className="cartao linha"><span>Ciência: regras e estudos</span><strong>Abrir</strong></a>
+      <section className="hero">
+        <div className="logo">MENTOR<i>/</i>ESPORTES</div>
+        <div className="kpis">
+          <div><b className="num">{semana.length}</b><span>sessões em 7 dias</span></div>
+          <div><b className="num">{min}</b><span>min de cardio</span></div>
+          <div><b className="num">{km}</b><span>km</span></div>
+        </div>
+        <div className="semana">
+          {dias.map((d) => (
+            <div key={chave(d)} className={`dia${sessoes.some((s) => s.data === chave(d)) ? ' feito' : ''}${chave(d) === chave(new Date()) ? ' hoje' : ''}`}>
+              <span className="ponto" /><small>{INICIAL_DIA[d.getDay()]}</small>
+            </div>
+          ))}
+        </div>
+      </section>
       {dados.triagem?.alerta && !dados.triagem.liberado && (
         <p className="alerta">Sua triagem indica que você deve passar por avaliação médica antes de treinar com intensidade.</p>
       )}
-      <a href="#/plano" className="cartao linha"><span>Plano da semana</span><strong>Abrir</strong></a>
-      {nuvem
-        ? <button onClick={sair}>Sair da conta</button>
-        : <p className="suave">Modo local: os dados ficam só neste aparelho. Configure o Firebase para sincronizar.</p>}
+      {sessaoHoje && (
+        <a href="#/plano" className="cartao destaque">
+          <small>HOJE NO PLANO</small>
+          <strong className="num">{sessaoHoje.titulo || 'Treino do dia'}</strong>
+        </a>
+      )}
+      <div className="grade">
+        <a href="#/treino" className="acao">Treino<small>musculação e cardio</small></a>
+        <a href="#/atividade" className="acao">Sessão<small>corrida, caminhada…</small></a>
+      </div>
+      {passos.length > 0 && <h2>Para começar</h2>}
+      {passos.map(([rota, nome, , acao]) => (
+        <a key={rota} href={`#/${rota}`} className="cartao linha"><span>{nome}</span><strong>{acao}</strong></a>
+      ))}
+      <a href="#/ciencia" className="cartao linha"><span>Ciência: regras e estudos</span><strong>Abrir</strong></a>
+      {nuvem && <button onClick={sair}>Sair da conta</button>}
+      {!nuvem && <p className="suave">Modo local: os dados ficam só neste aparelho. Configure o Firebase para sincronizar.</p>}
     </>
   )
 }

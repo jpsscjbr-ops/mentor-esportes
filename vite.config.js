@@ -12,15 +12,15 @@ export default defineConfig({
         short_name: 'Mentor',
         lang: 'pt-BR',
         display: 'standalone',
-        theme_color: '#0f766e',
-        background_color: '#0f766e',
+        theme_color: '#0c1013',
+        background_color: '#0c1013',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,json}'],
+        globPatterns: ['**/*.{js,css,html,png,json,woff,woff2}'],
         maximumFileSizeToCacheInBytes: 3_000_000,
         navigateFallbackDenylist: [/^\/api/, /^\/__/],
         runtimeCaching: [

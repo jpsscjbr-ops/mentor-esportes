@@ -56,7 +56,7 @@ export default function Plano({ dados, gravar }) {
         equipamentos: Object.fromEntries(usados.map((l) => [l.id, l.itens.map((i) => i.nome)])),
         candidatos: Object.fromEntries(usados.map((l) => [l.id, candidatos(lista, l, perfil.experiencia, traducoes)])),
         historico: Object.values(historico).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8)
-          .map((t) => ({ data: t.data, dor: t.dor, notas: t.notas, itens: t.itens.map((i) => ({ nome: i.nome, series: i.series })) })),
+          .map((t) => ({ data: t.data, dor: t.dor, notas: t.notas, itens: t.itens.map((i) => ({ nome: i.nome, papel: i.papel, series: i.series })) })),
       }
       const r = await fetch('/api/planejar', {
         method: 'POST',
