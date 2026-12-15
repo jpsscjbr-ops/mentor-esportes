@@ -42,29 +42,56 @@ export default function Plano({ dados, gravar }) {
   const kmRecentes = Object.values(historico).filter((t) => t.data >= seteDias)
     .flatMap((t) => t.itens.flatMap((i) => i.series)).reduce((n, s) => n + (+s.km || 0), 0)
 
+  function montar(listaDias, extra = {}) {
+    const usados = [...new Set(listaDias.map((d) => d.localId))].map((id) => locais.find((l) => l.id === id))
+    return {
+      fichas: regras.map(({ id, texto }) => ({ id, texto })),
+      hoje, ciclo: fase, kmUltimos7Dias: kmRecentes,
+      perfil, pedido,
+      triagem: { alerta: triagem.alerta, liberado: triagem.liberado },
+      dias: listaDias.map((d) => ({ dia: d.dia, localId: d.localId, minutos: d.minutos || +perfil.minutos })),
+      equipamentos: Object.fromEntries(usados.map((l) => [l.id, l.itens.map((i) => i.nome)])),
+      candidatos: Object.fromEntries(usados.map((l) => [l.id, candidatos(lista, l, perfil.experiencia, traducoes)])),
+      historico: Object.values(historico).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8)
+        .map((t) => ({ data: t.data, dor: t.dor, notas: t.notas, itens: t.itens.map((i) => ({ nome: i.nome, papel: i.papel, series: i.series })) })),
+      ...extra,
+    }
+  }
+
+  async function pedir(corpo) {
+    const r = await fetch('/api/planejar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
+      body: JSON.stringify(corpo),
+    })
+    const resposta = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(resposta.erro || `erro ${r.status}`)
+    return resposta
+  }
+
+  const [ajustes, setAjustes] = useState({})
+  const [ajustando, setAjustando] = useState('')
+  async function ajustar(s) {
+    setAjustando(s.dia)
+    setEstado('')
+    try {
+      const corpo = montar([{ dia: s.dia, localId: s.localId }], { ajuste: ajustes[s.dia], sessaoAtual: [s.titulo, ...s.itens.map((i) => i.nome)] })
+      const resposta = await pedir(corpo)
+      const nova = resposta.sessoes[0]
+      gravar('plano', { onde, atual: { ...plano.atual, sessoes: plano.atual.sessoes.map((x) => (x.dia === s.dia ? nova : x)) } })
+      setAjustes({ ...ajustes, [s.dia]: '' })
+    } catch (e) {
+      setEstado(`Não foi possível ajustar: ${e.message}`)
+    }
+    setAjustando('')
+  }
+
   async function gerar() {
     setGerando(true)
     setEstado('Montando sua semana (pode levar até um minuto)…')
     try {
-      const usados = [...new Set(dias.map(localDe))].map((id) => locais.find((l) => l.id === id))
-      const corpo = {
-        fichas: regras.map(({ id, texto }) => ({ id, texto })),
-        hoje, ciclo: fase, kmUltimos7Dias: kmRecentes,
-        perfil, pedido,
-        triagem: { alerta: triagem.alerta, liberado: triagem.liberado },
-        dias: dias.map((d) => ({ dia: d, localId: localDe(d), minutos: +perfil.minutos })),
-        equipamentos: Object.fromEntries(usados.map((l) => [l.id, l.itens.map((i) => i.nome)])),
-        candidatos: Object.fromEntries(usados.map((l) => [l.id, candidatos(lista, l, perfil.experiencia, traducoes)])),
-        historico: Object.values(historico).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8)
-          .map((t) => ({ data: t.data, dor: t.dor, notas: t.notas, itens: t.itens.map((i) => ({ nome: i.nome, papel: i.papel, series: i.series })) })),
-      }
-      const r = await fetch('/api/planejar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
-        body: JSON.stringify(corpo),
-      })
-      const resposta = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(resposta.erro || `erro ${r.status}`)
+      const corpo = montar(dias.map((d) => ({ dia: d, localId: localDe(d) })))
+      const resposta = await pedir(corpo)
       gravar('plano', { onde, atual: { ...resposta, data: corpo.hoje } })
       setEstado('')
     } catch (e) {
@@ -102,11 +129,14 @@ export default function Plano({ dados, gravar }) {
     i.descanso && `descanso ${i.descanso}s`, i.obs,
   ].filter(Boolean).join(' · ')
 
+  const feita = (s) => Object.values(historico).filter((t) => t.plano?.dia === s.dia && t.plano?.desde === plano.atual?.data).sort((a, b) => b.data.localeCompare(a.data))[0]
+  const idade = plano.atual ? Math.round((new Date(hoje) - new Date(plano.atual.data)) / 86400000) : 0
+
   function treinar(s) {
     if (dados.treino.atual && !window.confirm('Substituir o treino em andamento?')) return
     gravar('treino', {
       atual: {
-        id: Date.now(), data: new Date().toLocaleDateString('sv'), localId: s.localId, dor: '', notas: '',
+        id: Date.now(), data: new Date().toLocaleDateString('sv'), localId: s.localId, plano: { dia: s.dia, desde: plano.atual.data }, dor: '', notas: '',
         itens: s.itens.map((i) => ({
           nome: nomeDe(i), tipo: i.tipo, img: exercicio(i.id)?.images[0] || '', alvo: alvo(i),
           series: Array.from({ length: i.tipo === 'forca' ? i.series : 1 }, () => ({})),
@@ -122,6 +152,8 @@ export default function Plano({ dados, gravar }) {
   return (
     <>
       <h1>Plano da semana</h1>
+      {plano.atual && idade >= 7 && <p className="alerta">Este plano tem {idade} dias. Gere um novo abaixo para ele levar em conta os treinos que você fez desde então.</p>}
+      {estado.startsWith('Não foi possível ajustar') && <p className="alerta">{estado}</p>}
       {fase && (
         <div className="cartao">
           <strong>{fase.semanas} semana(s) até {perfil.dataAlvo.split('-').reverse().join('/')}</strong>
@@ -133,7 +165,7 @@ export default function Plano({ dados, gravar }) {
       {plano.atual && <p>{plano.atual.resumo}</p>}
       {plano.atual?.sessoes.map((s) => (
         <details key={s.dia} className="cartao">
-          <summary>{s.dia} · {s.titulo} ({locais.find((l) => l.id === s.localId)?.nome})</summary>
+          <summary>{feita(s) ? '✓ ' : ''}{s.dia} · {s.titulo} ({locais.find((l) => l.id === s.localId)?.nome}){feita(s) ? ` · concluído em ${feita(s).data.split('-').reverse().slice(0, 2).join('/')}` : ''}</summary>
           {s.itens.map((i, k) => (
             <div key={k} className="item-plano">
               <strong>{nomeDe(i)}</strong>
@@ -151,7 +183,14 @@ export default function Plano({ dados, gravar }) {
             const f = regras.find((x) => x.id === id)
             return f && <p key={id} className="suave">{f.texto} <em>{f.fonte}</em></p>
           })}
-          <button className="primario" onClick={() => treinar(s)}>Treinar agora</button>
+          <button className="primario" onClick={() => treinar(s)}>{feita(s) ? 'Treinar de novo' : 'Treinar agora'}</button>
+          <details>
+            <summary>Ajustar esta sessão</summary>
+            <label>O que precisa mudar? (ex.: estou cansado, só tenho 30 min, ombro incomodando)
+              <textarea rows="2" maxLength="300" value={ajustes[s.dia] || ''} onChange={(e) => setAjustes({ ...ajustes, [s.dia]: e.target.value })} />
+            </label>
+            <button disabled={!(ajustes[s.dia] || '').trim() || Boolean(ajustando)} onClick={() => ajustar(s)}>{ajustando === s.dia ? 'Ajustando…' : 'Refazer só esta sessão'}</button>
+          </details>
         </details>
       ))}
 
