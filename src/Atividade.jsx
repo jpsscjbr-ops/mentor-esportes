@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import BlocoForm from './Bloco'
+import { lerArquivo, paraBlocos } from './importar'
 import { TIPOS, blocoParaItem, blocoVazio, dataBR, dur, hoje, itemTipo, mmss, resumoAtiv } from './ativ'
 
 export default function Atividade({ dados, gravar }) {
@@ -8,6 +9,22 @@ export default function Atividade({ dados, gravar }) {
   const [dor, setDor] = useState('')
   const [notas, setNotas] = useState('')
   const [salvo, setSalvo] = useState(false)
+  const [aviso, setAviso] = useState('')
+  async function importar(e) {
+    const arquivos = [...(e.target.files || [])]
+    e.target.value = ''
+    if (!arquivos.length) return
+    try {
+      const lidas = []
+      for (const f of arquivos.slice(0, 6)) lidas.push(lerArquivo(await f.text()))
+      setBlocos(paraBlocos(lidas, blocoVazio))
+      if (lidas[0].data) setData(lidas.sort((a, b) => a.inicio - b.inicio)[0].data)
+      setSalvo(false)
+      setAviso(`${lidas.length} arquivo(s) lido(s). Confira os blocos e a data antes de salvar.`)
+    } catch (err) {
+      setAviso(`Não foi possível ler: ${err.message}`)
+    }
+  }
 
   const sessoes = Object.values(dados.historico).filter((h) => h.atividade).sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id)
   const preenchidos = blocos.filter((b) => b.dur.trim())
@@ -31,6 +48,8 @@ export default function Atividade({ dados, gravar }) {
     <>
       <h1>Registrar sessão</h1>
       <p className="suave">Uma sessão pode ter vários blocos, como caminhada, corrida e caminhada. Só a duração é obrigatória em cada bloco.</p>
+      <label className="botao">Importar GPX/TCX do relógio<input type="file" multiple accept=".gpx,.tcx,application/gpx+xml,application/xml,text/xml" className="oculto" onChange={importar} /></label>
+      {aviso && <p className="suave">{aviso}</p>}
       <div className="fichas">
         <button type="button" onClick={() => { setBlocos([blocoVazio('caminhada', 'Aquecimento'), ...blocos]); setSalvo(false) }}>+ Aquecimento</button>
         <button type="button" onClick={() => { setBlocos([...blocos, blocoVazio('caminhada', 'Volta à calma')]); setSalvo(false) }}>+ Volta à calma</button>
