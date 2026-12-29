@@ -100,3 +100,11 @@ nav a { flex: 1 0 auto; min-width: 52px; display: flex; flex-direction: column; 
 nav .ico { display: grid; place-items: center; width: 44px; height: 30px; border-radius: 999px; }
 nav a.ativa { color: var(--marca); }
 nav a.ativa .ico { background: rgb(249 115 22 / .14); }
+
+.spark { width: 100%; height: 36px; }
+.rec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.rec div { display: flex; flex-direction: column; gap: 3px; font-size: .8rem; }
+.rec .barra { height: 7px; border-radius: 4px; background: var(--borda); overflow: hidden; }
+.rec .barra i { display: block; height: 100%; border-radius: 4px; background: #16a34a; }
+.rec .barra i.medio { background: #f59e0b; }
+.rec .barra i.baixo { background: #dc2626; }

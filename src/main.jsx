@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { carregar, entrar, nuvem, observarUsuario, sair, salvar } from './store'
-import { LOCAIS_PADRAO } from './dados'
+import { LOCAIS_PADRAO, MUSCULOS } from './dados'
+import { catalogo } from './Exercicios'
+import { recuperacao } from './analise'
 import Perfil from './Perfil'
 import Triagem from './Triagem'
 import Equipamentos from './Equipamentos'
@@ -125,6 +127,8 @@ function Icone({ nome }) {
 
 const INICIAL_DIA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 function Inicio({ dados }) {
+  const [catalogoLista, setCatalogoLista] = useState([])
+  useEffect(() => { catalogo().then(setCatalogoLista).catch(() => {}) }, [])
   const chave = (d) => d.toLocaleDateString('sv')
   const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d })
   const sessoes = Object.values(dados.historico)
@@ -174,6 +178,23 @@ function Inicio({ dados }) {
       {passos.map(([rota, nome, , acao]) => (
         <a key={rota} href={`#/${rota}`} className="cartao linha"><span>{nome}</span><strong>{acao}</strong></a>
       ))}
+      {catalogoLista.length > 0 && Object.keys(dados.historico).length > 0 && (() => {
+        const rec = recuperacao(Object.values(dados.historico), catalogoLista, chave(new Date()), dados.traducoes)
+        const lista = Object.entries(rec).sort((a, b) => a[1] - b[1]).slice(0, 8)
+        return (
+          <>
+            <h2>Recuperação dos músculos</h2>
+            <div className="cartao">
+              <div className="rec">
+                {lista.map(([m, p]) => (
+                  <div key={m}><span>{MUSCULOS[m]} · {p}%</span><span className="barra"><i className={p >= 85 ? '' : p >= 50 ? 'medio' : 'baixo'} style={{ width: `${p}%` }} /></span></div>
+                ))}
+              </div>
+              <p className="suave">Estimativa pelas séries dos últimos 4 dias; não é medição.</p>
+            </div>
+          </>
+        )
+      })()}
       <a href="#/ciencia" className="cartao linha"><span>Ciência: regras e estudos</span><strong>Abrir</strong></a>
       {nuvem && <button onClick={sair}>Sair da conta</button>}
       {!nuvem && <p className="suave">Modo local: os dados ficam só neste aparelho. Configure o Firebase para sincronizar.</p>}

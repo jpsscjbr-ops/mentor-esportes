@@ -3,6 +3,8 @@ import { BASE_EXERCICIOS, disponivel } from './dados'
 import { catalogo } from './Exercicios'
 import BlocoForm from './Bloco'
 import { blocoParaItem, blocoVazio, resumoAtiv } from './ativ'
+import { est1RM, evolucao, prontidao, recuperacao, resumoParaIA, sugestao } from './analise'
+import { MUSCULOS } from './dados'
 
 const CAMPOS = {
   forca: [['carga', 'kg'], ['reps', 'reps'], ['esforco', 'esforço 0-10']],
@@ -48,6 +50,10 @@ export default function Treino({ dados, gravar }) {
   const [novoCardio, setNovoCardio] = useState(() => blocoVazio('cardio', 'Volta à calma'))
   useEffect(() => { catalogo().then(setLista).catch(() => {}) }, [])
 
+  const hist = Object.values(dados.historico)
+  const [copiado, setCopiado] = useState(false)
+  const [pront, setPront] = useState({ sono: 3, energia: 3, dor: 3, alerta: false })
+  const [trocando, setTrocando] = useState(-1)
   const gravarAtual = (t) => gravar('treino', { atual: t })
   const mudar = (m) => gravarAtual({ ...atual, ...m })
   const mudarItem = (i, m) => mudar({ itens: atual.itens.map((x, j) => (j === i ? { ...x, ...m } : x)) })
@@ -68,6 +74,10 @@ export default function Treino({ dados, gravar }) {
           {locais.filter((l) => !l.indisponivel).map((l) => <button key={l.id} className="marcada" onClick={() => novo([], l.id)}>{l.nome}</button>)}
         </div>
         <h2>Histórico</h2>
+        <button disabled={!historico.length} onClick={async () => {
+          const texto = resumoParaIA({ perfil: dados.perfil, historico: hist, rec: recuperacao(hist, lista, hoje(), dados.traducoes) })
+          try { await navigator.clipboard.writeText(texto); setCopiado(true); setTimeout(() => setCopiado(false), 2500) } catch { window.prompt('Copie o texto:', texto) }
+        }}>{copiado ? 'Copiado! Cole no seu chat de IA' : 'Copiar resumo para IA'}</button>
         {!historico.length && <p className="suave">Nenhum treino registrado.</p>}
         {historico.map((t) => (
           <details key={t.id} className="cartao">
@@ -95,14 +105,54 @@ export default function Treino({ dados, gravar }) {
   const achados = busca.trim().length < 2 ? [] : lista
     .filter((e) => (!local || disponivel(e, local)) && sem(`${nomeDe(e)} ${e.name}`).includes(sem(busca)))
     .slice(0, 8)
-  const adicionar = (nome, tipo, img = '') => {
-    mudar({ itens: [...atual.itens, { nome, tipo, img, series: [{}] }] })
+  const adicionar = (nome, tipo, img = '', id) => {
+    mudar({ itens: [...atual.itens, { nome, tipo, img, id, series: [{}] }] })
     setBusca('')
   }
+
+  const doCatalogo = (item) => lista.find((e) => (item.id && e.id === item.id) || nomeDe(e) === item.nome || e.name === item.nome)
+  const outrosHistoricos = (t) => hist.filter((x) => x.id !== t?.id)
+  const alternativas = (item) => {
+    const ex = doCatalogo(item)
+    if (!ex || !local) return []
+    const emUso = new Set(atual.itens.map((x) => x.nome))
+    return lista.filter((e) => e.id !== ex.id && e.category === ex.category && e.primaryMuscles[0] === ex.primaryMuscles[0]
+      && disponivel(e, local) && !emUso.has(nomeDe(e)))
+      .sort((a, b) => (b.equipment === ex.equipment) - (a.equipment === ex.equipment) || (b.mechanic === ex.mechanic) - (a.mechanic === ex.mechanic)).slice(0, 6)
+  }
+  const trocar = (i, e) => { mudarItem(i, { nome: nomeDe(e), id: e.id, img: e.images[0], series: atual.itens[i].series.map(() => ({})) }); setTrocando(-1) }
+  const nunca = (i, ex) => {
+    if (!window.confirm('Não sugerir mais este exercício neste local? (dá para reexibir em Aparelhos)')) return
+    gravar('equipamentos', { locais: locais.map((l) => (l.id === atual.localId ? { ...l, ocultos: [...new Set([...l.ocultos, ex.id])] } : l)) })
+    setTrocando(i)
+  }
+  const aplicarProntidao = () => {
+    const r = prontidao(pront)
+    mudar({
+      prontidao: { ...pront, nivel: r.nivel, texto: r.texto },
+      itens: r.nivel === 'baixa' ? atual.itens.map((x) => (x.tipo === 'forca' && !x.ativ && x.series.length > 2 ? { ...x, series: x.series.slice(0, -1) } : x)) : atual.itens,
+    })
+  }
+  const estrelas = [1, 2, 3, 4, 5]
 
   return (
     <>
       <h1>Treino em {local?.nome}</h1>
+      {!atual.prontidao ? (
+        <div className="cartao bloco">
+          <strong>Como você está hoje?</strong>
+          {[['sono', 'Sono'], ['energia', 'Energia'], ['dor', 'Músculos (5 = sem dor)']].map(([c, r]) => (
+            <label key={c}>{r}
+              <select value={pront[c]} onChange={(e) => setPront({ ...pront, [c]: +e.target.value })}>{estrelas.map((n) => <option key={n} value={n}>{n}</option>)}</select>
+            </label>
+          ))}
+          <label className="caixa"><input type="checkbox" checked={pront.alerta} onChange={(e) => setPront({ ...pront, alerta: e.target.checked })} />Dor no peito, tontura ou falta de ar fora do normal</label>
+          <div className="fichas">
+            <button className="primario" onClick={aplicarProntidao}>Aplicar</button>
+            <button onClick={() => mudar({ prontidao: { nivel: 'pulado', texto: '' } })}>Pular</button>
+          </div>
+        </div>
+      ) : atual.prontidao.texto && <p className={atual.prontidao.nivel === 'parar' ? 'alerta' : 'suave'}>{atual.prontidao.texto}</p>}
       <label>Data<input type="date" value={atual.data} onChange={(e) => e.target.value && mudar({ data: e.target.value })} /></label>
       <Descanso />
       {atual.itens.map((item, i) => (
@@ -114,6 +164,30 @@ export default function Treino({ dados, gravar }) {
           {item.img && <img className="mini" src={`${BASE_EXERCICIOS}exercises/${item.img}`} alt="" crossOrigin="anonymous" />}
           {item.alvo && <small>Meta: {item.alvo}</small>}
           {anterior(item.nome) && <small className="suave">Última vez, {anterior(item.nome)}</small>}
+          {item.tipo === 'forca' && !item.ativ && (() => {
+            const sug = sugestao(hist, item.nome, item.alvo)
+            const evo = evolucao(hist, item.nome)
+            const melhor = evo.length ? Math.max(...evo.map((p) => p.valor)) : 0
+            const agora = Math.max(0, ...item.series.map((x) => est1RM(x.carga, x.reps)))
+            return (
+              <>
+                {sug && (
+                  <div className="faixa cartao bloco">
+                    <small>Sugestão para hoje</small>
+                    <strong>{sug.carga} kg × {sug.reps}</strong>
+                    <small className="suave">{sug.motivo}</small>
+                    <button onClick={() => mudarItem(i, { series: item.series.map((x) => ({ ...x, carga: x.carga || String(sug.carga), reps: x.reps || String(sug.reps) })) })}>Usar nas séries vazias</button>
+                  </div>
+                )}
+                {melhor > 0 && <small className="suave">Melhor 1RM estimado: {melhor} kg{agora > melhor ? ' · com estes números você bate o recorde' : ''}</small>}
+                {evo.length >= 3 && (
+                  <svg viewBox="0 0 100 28" className="spark" role="img" aria-label="Evolução do 1RM estimado">
+                    <polyline fill="none" stroke="var(--marca)" strokeWidth="2" points={evo.slice(-12).map((p, k, a) => `${(k / (a.length - 1)) * 100},${26 - ((p.valor - Math.min(...a.map((q) => q.valor))) / ((Math.max(...a.map((q) => q.valor)) - Math.min(...a.map((q) => q.valor))) || 1)) * 24}`).join(' ')} />
+                  </svg>
+                )}
+              </>
+            )
+          })()}
           {item.ativ ? <p className="resumo-vivo num">{resumo(item)}</p> : item.series.map((serie, k) => (
             <div key={k} className="serie">
               <span>{k + 1}</span>
@@ -127,14 +201,23 @@ export default function Treino({ dados, gravar }) {
           <div className="fichas" hidden={Boolean(item.ativ)}>
             <button onClick={() => mudarItem(i, { series: [...item.series, { ...item.series.at(-1) }] })}>+ Série</button>
             {item.series.length > 1 && <button onClick={() => mudarItem(i, { series: item.series.slice(0, -1) })}>− Série</button>}
+            {item.tipo === 'forca' && !item.ativ && doCatalogo(item) && <button onClick={() => setTrocando(trocando === i ? -1 : i)}>Trocar exercício</button>}
           </div>
+          {trocando === i && (
+            <div className="bloco">
+              <small className="suave">Mesmo músculo, com o que há neste local:</small>
+              {alternativas(item).map((e) => <button key={e.id} onClick={() => trocar(i, e)}>{nomeDe(e)}</button>)}
+              {!alternativas(item).length && <small className="suave">Nenhuma alternativa disponível aqui.</small>}
+              <button onClick={() => nunca(i, doCatalogo(item))}>Nunca mais sugerir este exercício aqui</button>
+            </div>
+          )}
         </div>
       ))}
 
       <h2>Adicionar atividade</h2>
       <input type="search" aria-label="Nome da atividade" placeholder="Buscar exercício ou escrever atividade" value={busca} onChange={(e) => setBusca(e.target.value)} />
       {achados.map((e) => (
-        <button key={e.id} onClick={() => adicionar(nomeDe(e), e.category === 'cardio' ? 'cardio' : 'forca', e.images[0])}>{nomeDe(e)}</button>
+        <button key={e.id} onClick={() => adicionar(nomeDe(e), e.category === 'cardio' ? 'cardio' : 'forca', e.images[0], e.id)}>{nomeDe(e)}</button>
       ))}
       {busca.trim() && (
         <div className="fichas">

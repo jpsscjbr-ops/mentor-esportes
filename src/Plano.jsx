@@ -1,3 +1,4 @@
+import { recuperacao } from './analise'
 import { useEffect, useState } from 'react'
 import { BASE_EXERCICIOS, disponivel } from './dados'
 import { FICHAS } from './fichas'
@@ -53,7 +54,8 @@ export default function Plano({ dados, gravar }) {
       equipamentos: Object.fromEntries(usados.map((l) => [l.id, l.itens.map((i) => i.nome)])),
       candidatos: Object.fromEntries(usados.map((l) => [l.id, candidatos(lista, l, perfil.experiencia, traducoes)])),
       historico: Object.values(historico).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8)
-        .map((t) => ({ data: t.data, dor: t.dor, notas: t.notas, itens: t.itens.map((i) => ({ nome: i.nome, papel: i.papel, series: i.series })) })),
+        .map((t) => ({ data: t.data, dor: t.dor, notas: t.notas, prontidao: t.prontidao?.nivel, itens: t.itens.map((i) => ({ nome: i.nome, papel: i.papel, series: i.series })) })),
+      recuperacao: Object.fromEntries(Object.entries(recuperacao(Object.values(historico), lista, hoje, traducoes)).filter(([, p]) => p < 85)),
       ...extra,
     }
   }
@@ -138,7 +140,7 @@ export default function Plano({ dados, gravar }) {
       atual: {
         id: Date.now(), data: new Date().toLocaleDateString('sv'), localId: s.localId, plano: { dia: s.dia, desde: plano.atual.data }, dor: '', notas: '',
         itens: s.itens.map((i) => ({
-          nome: nomeDe(i), tipo: i.tipo, img: exercicio(i.id)?.images[0] || '', alvo: alvo(i),
+          nome: nomeDe(i), id: i.id || undefined, tipo: i.tipo, img: exercicio(i.id)?.images[0] || '', alvo: alvo(i),
           series: Array.from({ length: i.tipo === 'forca' ? i.series : 1 }, () => ({})),
         })),
       },
