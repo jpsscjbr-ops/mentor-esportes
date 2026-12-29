@@ -7,6 +7,22 @@ export const config = { maxDuration: 60 }
 const texto = (v, n = 300) => (typeof v === 'string' ? v.slice(0, n) : '')
 const num = (v, min, max) => (Number.isFinite(+v) && +v > 0 ? Math.min(max, Math.max(min, Math.round(+v))) : 0)
 
+// Teto de séries por músculo na semana (convenção geral: iniciante 12, demais 20). Corta séries do fim para o começo.
+export function limitarVolume(sessoes, pedido) {
+  const teto = /inic/i.test(pedido.perfil?.experiencia || '') ? 12 : 20
+  const musculo = {}
+  for (const lista of Object.values(pedido.candidatos || {})) for (const c of lista) musculo[c[0]] = c[2]
+  const total = {}
+  for (const s of sessoes) for (const i of s.itens) if (i.tipo === 'forca' && musculo[i.id]) total[musculo[i.id]] = (total[musculo[i.id]] || 0) + i.series
+  const avisos = []
+  for (const m of Object.keys(total)) {
+    for (const s of [...sessoes].reverse()) for (const i of [...s.itens].reverse()) {
+      while (total[m] > teto && i.tipo === 'forca' && musculo[i.id] === m && i.series > 2) { i.series -= 1; total[m] -= 1; avisos.push(m) }
+    }
+  }
+  return [...new Set(avisos)].map((m) => `Volume semanal de ${m} reduzido para o teto de ${teto} séries.`)
+}
+
 export function validar(saida, pedido) {
   const sessoes = []
   for (const s of saida.sessoes || []) {
@@ -30,7 +46,8 @@ export function validar(saida, pedido) {
       })
     }
   }
-  return { resumo: texto(saida.resumo, 800), sessoes }
+  const avisos = limitarVolume(sessoes, pedido)
+  return { resumo: texto(saida.resumo, 800), sessoes, ...(avisos.length ? { avisos } : {}) }
 }
 
 export default async function handler(req, res) {

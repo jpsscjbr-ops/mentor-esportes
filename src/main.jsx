@@ -12,6 +12,7 @@ import Treino from './Treino'
 import Plano from './Plano'
 import Ciencia from './Ciencia'
 import Atividade from './Atividade'
+import Backup from './Backup'
 import '@fontsource-variable/inter'
 import '@fontsource/barlow-condensed/latin-600.css'
 import '@fontsource/barlow-condensed/latin-700.css'
@@ -95,7 +96,7 @@ function App() {
     <>
       <main>
         {erro && <p className="alerta" onClick={() => setErro('')}>{erro}</p>}
-        {telas[rota] || <Inicio dados={dados} />}
+        {telas[rota] || <Inicio dados={dados} gravar={props.gravar} />}
       </main>
       <nav>
         {ABAS.map(([id, nome]) => (
@@ -126,7 +127,7 @@ function Icone({ nome }) {
 }
 
 const INICIAL_DIA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
-function Inicio({ dados }) {
+function Inicio({ dados, gravar }) {
   const [catalogoLista, setCatalogoLista] = useState([])
   useEffect(() => { catalogo().then(setCatalogoLista).catch(() => {}) }, [])
   const chave = (d) => d.toLocaleDateString('sv')
@@ -196,6 +197,7 @@ function Inicio({ dados }) {
         )
       })()}
       <a href="#/ciencia" className="cartao linha"><span>Ciência: regras e estudos</span><strong>Abrir</strong></a>
+      <Backup dados={dados} gravar={gravar} />
       {nuvem && <button onClick={sair}>Sair da conta</button>}
       {!nuvem && <p className="suave">Modo local: os dados ficam só neste aparelho. Configure o Firebase para sincronizar.</p>}
     </>

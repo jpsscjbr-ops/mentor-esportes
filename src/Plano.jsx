@@ -154,6 +154,7 @@ export default function Plano({ dados, gravar }) {
   return (
     <>
       <h1>Plano da semana</h1>
+      {plano.atual?.avisos?.map((a) => <p key={a} className="suave">{a}</p>)}
       {plano.atual && idade >= 7 && <p className="alerta">Este plano tem {idade} dias. Gere um novo abaixo para ele levar em conta os treinos que você fez desde então.</p>}
       {estado.startsWith('Não foi possível ajustar') && <p className="alerta">{estado}</p>}
       {fase && (

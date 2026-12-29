@@ -29,6 +29,15 @@ export function faixa(alvo = '') {
   return b ? [Math.min(a, b), Math.max(a, b)] : [Math.max(5, a - 2), a]
 }
 
+// Rampa de aquecimento a partir da carga de trabalho (arredonda para 0,5 kg; abaixo de 20 kg o aquecimento é só leve).
+export function aquecimento(carga) {
+  const c = num(carga)
+  if (c <= 0) return []
+  const r = (x) => Math.max(0.5, Math.round((c * x) / 0.5) * 0.5)
+  return c < 20 ? [{ carga: r(0.5), reps: 8 }, { carga: r(0.75), reps: 4 }]
+    : [{ carga: r(0.4), reps: 8 }, { carga: r(0.6), reps: 5 }, { carga: r(0.8), reps: 3 }]
+}
+
 // Dupla progressão: sobe repetições até o topo da faixa; com todas as séries no topo, sobe a carga.
 export function sugestao(historico, nome, alvo) {
   const ult = [...historico].sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id)
@@ -43,6 +52,8 @@ export function sugestao(historico, nome, alvo) {
   const base = { data: ult.t.data }
   if (ult.t.dor) return { ...base, carga, reps: Math.max(reps, lo), motivo: 'Houve dor no último treino: mantenha a carga e confira a execução.' }
   if (esforco >= 9.5) return { ...base, carga, reps, motivo: 'Esforço máximo da última vez: repita antes de subir.' }
+  const folga = Math.min(...nivel.map((x) => (x.rir === '' || x.rir == null ? Infinity : num(x.rir))))
+  if (folga >= 3 && reps < hi) return { ...base, carga, reps: Math.min(hi, reps + 2), motivo: `Sobraram ${folga}+ repetições (RIR): tente ${Math.min(hi, reps + 2)} repetições.` }
   if (reps >= hi) {
     const passo = carga < 20 ? 1 : carga < 60 ? 2.5 : 5
     return { ...base, carga: carga + passo, reps: lo, motivo: `Você fechou ${hi} repetições em todas as séries: suba a carga e volte para ${lo}.` }

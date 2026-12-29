@@ -3,11 +3,11 @@ import { BASE_EXERCICIOS, disponivel } from './dados'
 import { catalogo } from './Exercicios'
 import BlocoForm from './Bloco'
 import { blocoParaItem, blocoVazio, resumoAtiv } from './ativ'
-import { est1RM, evolucao, prontidao, recuperacao, resumoParaIA, sugestao } from './analise'
+import { aquecimento, est1RM, evolucao, prontidao, recuperacao, resumoParaIA, sugestao } from './analise'
 import { MUSCULOS } from './dados'
 
 const CAMPOS = {
-  forca: [['carga', 'kg'], ['reps', 'reps'], ['esforco', 'esforço 0-10']],
+  forca: [['carga', 'kg'], ['reps', 'reps'], ['rir', 'RIR'], ['esforco', 'esforço 0-10']],
   cardio: [['min', 'minutos'], ['km', 'km'], ['fc', 'FC média'], ['esforco', 'esforço 0-10']],
 }
 const hoje = () => new Date().toLocaleDateString('sv')
@@ -50,6 +50,17 @@ export default function Treino({ dados, gravar }) {
   const [novoCardio, setNovoCardio] = useState(() => blocoVazio('cardio', 'Volta à calma'))
   useEffect(() => { catalogo().then(setLista).catch(() => {}) }, [])
 
+  // Mantém a tela ligada durante o treino (onde o navegador permite).
+  const [teladaOn, setTeladaOn] = useState(false)
+  useEffect(() => {
+    if (!atual || !navigator.wakeLock) return undefined
+    let trava
+    const pedir = async () => { try { trava = await navigator.wakeLock.request('screen'); setTeladaOn(true) } catch { setTeladaOn(false) } }
+    const voltou = () => document.visibilityState === 'visible' && pedir()
+    pedir()
+    document.addEventListener('visibilitychange', voltou)
+    return () => { document.removeEventListener('visibilitychange', voltou); trava?.release?.(); setTeladaOn(false) }
+  }, [Boolean(atual)])
   const hist = Object.values(dados.historico)
   const [copiado, setCopiado] = useState(false)
   const [pront, setPront] = useState({ sono: 3, energia: 3, dor: 3, alerta: false })
@@ -153,6 +164,7 @@ export default function Treino({ dados, gravar }) {
           </div>
         </div>
       ) : atual.prontidao.texto && <p className={atual.prontidao.nivel === 'parar' ? 'alerta' : 'suave'}>{atual.prontidao.texto}</p>}
+      {teladaOn && <small className="suave">Tela ligada durante o treino.</small>}
       <label>Data<input type="date" value={atual.data} onChange={(e) => e.target.value && mudar({ data: e.target.value })} /></label>
       <Descanso />
       {atual.itens.map((item, i) => (
@@ -179,6 +191,17 @@ export default function Treino({ dados, gravar }) {
                     <button onClick={() => mudarItem(i, { series: item.series.map((x) => ({ ...x, carga: x.carga || String(sug.carga), reps: x.reps || String(sug.reps) })) })}>Usar nas séries vazias</button>
                   </div>
                 )}
+                {(() => {
+                  const base = Math.max(0, ...item.series.map((x) => +x.carga || 0)) || sug?.carga || 0
+                  const rampa = aquecimento(base)
+                  return rampa.length > 0 && (
+                    <details>
+                      <summary>Aquecimento para {base} kg</summary>
+                      {rampa.map((r, k) => <p key={k}>{r.carga} kg × {r.reps}</p>)}
+                      <small className="suave">Séries leves e sem falha, com pouco descanso. Convenção geral.</small>
+                    </details>
+                  )
+                })()}
                 {melhor > 0 && <small className="suave">Melhor 1RM estimado: {melhor} kg{agora > melhor ? ' · com estes números você bate o recorde' : ''}</small>}
                 {evo.length >= 3 && (
                   <svg viewBox="0 0 100 28" className="spark" role="img" aria-label="Evolução do 1RM estimado">
@@ -188,6 +211,7 @@ export default function Treino({ dados, gravar }) {
               </>
             )
           })()}
+          {item.tipo === 'forca' && !item.ativ && i === atual.itens.findIndex((x) => x.tipo === 'forca' && !x.ativ) && <small className="suave">RIR (opcional): quantas repetições você ainda conseguiria fazer ao terminar a série.</small>}
           {item.ativ ? <p className="resumo-vivo num">{resumo(item)}</p> : item.series.map((serie, k) => (
             <div key={k} className="serie">
               <span>{k + 1}</span>

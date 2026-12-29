@@ -108,3 +108,5 @@ nav a.ativa .ico { background: rgb(249 115 22 / .14); }
 .rec .barra i { display: block; height: 100%; border-radius: 4px; background: #16a34a; }
 .rec .barra i.medio { background: #f59e0b; }
 .rec .barra i.baixo { background: #dc2626; }
+label.botao { flex-direction: row; align-items: center; justify-content: center; width: auto; min-height: 46px; padding: 10px 12px; border: 1.5px solid var(--borda); border-radius: 12px; background: var(--cartao); color: var(--texto); font-size: 1rem; cursor: pointer; }
+.serie { flex-wrap: wrap; }
