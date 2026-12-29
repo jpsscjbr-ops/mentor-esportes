@@ -24,7 +24,7 @@ export default function Exercicios({ dados, gravar }) {
   const mudar = (m) => { filtros = { ...f, limite: 30, ...m }; setF(filtros) }
 
   if (erro) return <p className="alerta">{erro}</p>
-  if (!lista) return <p>Carregando catálogo…</p>
+  if (!lista) return <><h1>Catálogo</h1>{[1, 2, 3, 4, 5].map((n) => <div key={n} className="esqueleto" style={{ height: 76 }} />)}</>
   if (aberto) return <Detalhe ex={aberto} dados={dados} gravar={gravar} voltar={() => setAberto(null)} />
 
   const local = locais.find((l) => l.id === f.localId)

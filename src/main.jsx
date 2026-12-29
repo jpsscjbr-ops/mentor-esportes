@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { carregar, entrar, nuvem, observarUsuario, sair, salvar } from './store'
 import { LOCAIS_PADRAO, MUSCULOS } from './dados'
 import { catalogo } from './Exercicios'
@@ -31,7 +32,12 @@ function App() {
 
   useEffect(() => observarUsuario((u) => { setDados(null); setUsuario(u) }), [])
   useEffect(() => {
-    const mudar = () => { setRota(rotaAtual()); window.scrollTo(0, 0) }
+    const mudar = () => {
+      const trocar = () => { flushSync(() => setRota(rotaAtual())); window.scrollTo(0, 0) }
+      // Transição suave entre telas (navegadores com View Transitions); nos demais, troca direta.
+      if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(trocar)
+      else trocar()
+    }
     window.addEventListener('hashchange', mudar)
     return () => window.removeEventListener('hashchange', mudar)
   }, [])
@@ -215,3 +221,16 @@ const aplicarTema = (t) => { if (t === 'claro' || t === 'escuro') document.docum
 try { aplicarTema(localStorage.getItem('mentor:tema')) } catch { /* sem armazenamento */ }
 
 createRoot(document.getElementById('root')).render(<App />)
+
+// Efeito de toque (ondulação) nos botões e atalhos, como nos apps Material.
+document.addEventListener('pointerdown', (e) => {
+  const alvo = e.target.closest?.('button, a.acao, a.cartao, label.botao, nav a')
+  if (!alvo || alvo.disabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const r = alvo.getBoundingClientRect()
+  const d = Math.max(r.width, r.height) * 2
+  const onda = document.createElement('span')
+  onda.className = 'onda'
+  onda.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`
+  alvo.append(onda)
+  onda.addEventListener('animationend', () => onda.remove())
+}, { passive: true })

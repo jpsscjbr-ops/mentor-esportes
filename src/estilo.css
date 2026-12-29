@@ -129,3 +129,20 @@ label.botao { flex-direction: row; align-items: center; justify-content: center;
 .temas { display: flex; gap: 8px; }
 @keyframes sobe { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) { main > * { animation: sobe .25s ease-out both; } }
+
+/* movimento no estilo Material (apps do Google) */
+button, a.acao, a.cartao, label.botao, nav a { position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.onda { position: absolute; border-radius: 50%; background: currentColor; opacity: .18; transform: scale(0); pointer-events: none; animation: onda .55s ease-out forwards; }
+@keyframes onda { to { transform: scale(1); opacity: 0; } }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+nav a.ativa .ico { animation: pop .3s ease-out; }
+.serie.forca .feito[aria-pressed=true] { animation: pop .3s ease-out; }
+a.acao:active, a.cartao:active { transform: scale(.98); }
+a.acao, a.cartao, .cartao { transition: transform .12s ease, box-shadow .2s; }
+.esqueleto { border-radius: var(--raio); background: linear-gradient(100deg, var(--borda) 30%, color-mix(in srgb, var(--borda) 40%, var(--cartao)) 50%, var(--borda) 70%) 0 0 / 300% 100%; animation: brilho 1.3s linear infinite; }
+@keyframes brilho { to { background-position: -150% 0; } }
+::view-transition-old(root) { animation: 150ms ease-in both sai; }
+::view-transition-new(root) { animation: 260ms ease-out 90ms both entra; }
+@keyframes sai { to { opacity: 0; } }
+@keyframes entra { from { opacity: 0; transform: translateY(10px) scale(.99); } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

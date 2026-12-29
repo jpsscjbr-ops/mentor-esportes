@@ -233,7 +233,7 @@ export default function Treino({ dados, gravar }) {
             const marcar = () => {
               const feito = !serie.feito
               mudarItem(i, { series: item.series.map((s, j) => (j === k ? { ...s, feito } : s)) })
-              if (feito) { fimDescanso = Date.now() + (+(item.alvo || '').match(/descanso (\d+)s/)?.[1] || 90) * 1000 }
+              if (feito) { navigator.vibrate?.(15); fimDescanso = Date.now() + (+(item.alvo || '').match(/descanso (\d+)s/)?.[1] || 90) * 1000 }
             }
             return (
               <div key={k}>

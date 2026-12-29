@@ -207,6 +207,7 @@ export default function Plano({ dados, gravar }) {
       ))}
       {ativos.length < locais.length && <p className="suave">Locais indisponíveis ficam de fora. Mude em Aparelhos.</p>}
       <label>Pedido para esta semana (opcional)<textarea rows="2" value={pedido} placeholder="Ex.: joguei bola ontem, poupar pernas" onChange={(e) => setPedido(e.target.value)} /></label>
+      {gerando && [1, 2, 3].map((n) => <div key={n} className="esqueleto" style={{ height: 64 }} />)}
       <button className="primario" disabled={gerando || !lista.length || !nuvem} onClick={gerar}>{plano.atual ? 'Gerar nova semana' : 'Gerar plano'}</button>
       {!nuvem && <p className="suave">Disponível só com login (Firebase configurado).</p>}
       {estado && <p className="suave">{estado}</p>}
