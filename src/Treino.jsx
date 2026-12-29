@@ -97,7 +97,7 @@ export default function Treino({ dados, gravar }) {
             {t.dor && <p className="alerta">Dor/sintoma: {t.dor}</p>}
             {t.notas && <p className="suave">{t.notas}</p>}
             <div className="fichas">
-              <button onClick={() => novo(t.itens.map((x) => ({ ...x, series: x.series.map((s) => ({ ...s, esforco: '' })) })), t.localId)}>Repetir treino</button>
+              <button onClick={() => novo(t.itens.map((x) => ({ ...x, series: x.series.map((s) => ({ ...s, esforco: '', feito: false })) })), t.localId)}>Repetir treino</button>
               <button onClick={() => {
                 if (!window.confirm('Apagar este treino?')) return
                 const resto = { ...dados.historico }
@@ -149,6 +149,15 @@ export default function Treino({ dados, gravar }) {
   return (
     <>
       <h1>Treino em {local?.nome}</h1>
+      {(() => {
+        const todas = atual.itens.filter((x) => x.tipo === 'forca' && !x.ativ).flatMap((x) => x.series)
+        return todas.length > 0 && (
+          <>
+            <small className="suave">{todas.filter((x) => x.feito).length} de {todas.length} séries feitas</small>
+            <div className="progresso"><i style={{ width: `${(todas.filter((x) => x.feito).length / todas.length) * 100}%` }} /></div>
+          </>
+        )
+      })()}
       {!atual.prontidao ? (
         <div className="cartao bloco">
           <strong>Como você está hoje?</strong>
@@ -212,18 +221,32 @@ export default function Treino({ dados, gravar }) {
             )
           })()}
           {item.tipo === 'forca' && !item.ativ && i === atual.itens.findIndex((x) => x.tipo === 'forca' && !x.ativ) && <small className="suave">RIR (opcional): quantas repetições você ainda conseguiria fazer ao terminar a série.</small>}
-          {item.ativ ? <p className="resumo-vivo num">{resumo(item)}</p> : item.series.map((serie, k) => (
-            <div key={k} className="serie">
-              <span>{k + 1}</span>
-              {CAMPOS[item.tipo].map(([campo, rotulo]) => (
-                <input key={campo} type="number" inputMode="decimal" min="0" step="any" placeholder={rotulo} aria-label={`${rotulo}, série ${k + 1}`}
-                  value={serie[campo] ?? ''}
-                  onChange={(e) => mudarItem(i, { series: item.series.map((s, j) => (j === k ? { ...s, [campo]: e.target.value } : s)) })} />
-              ))}
-            </div>
-          ))}
+          {item.ativ ? <p className="resumo-vivo num">{resumo(item)}</p> : item.series.map((serie, k) => {
+            const campo = (c, rotulo) => (
+              <input key={c} type="number" inputMode="decimal" min="0" step="any" placeholder={rotulo} aria-label={`${rotulo}, série ${k + 1}`}
+                value={serie[c] ?? ''}
+                onChange={(e) => mudarItem(i, { series: item.series.map((s, j) => (j === k ? { ...s, [c]: e.target.value } : s)) })} />
+            )
+            if (item.tipo !== 'forca') {
+              return <div key={k} className="serie"><span>{k + 1}</span>{CAMPOS[item.tipo].map(([c, r]) => campo(c, r))}</div>
+            }
+            const marcar = () => {
+              const feito = !serie.feito
+              mudarItem(i, { series: item.series.map((s, j) => (j === k ? { ...s, feito } : s)) })
+              if (feito) { fimDescanso = Date.now() + (+(item.alvo || '').match(/descanso (\d+)s/)?.[1] || 90) * 1000 }
+            }
+            return (
+              <div key={k}>
+                <div className={`serie forca${serie.feito ? ' ok' : ''}`}>
+                  <span>{k + 1}</span>{campo('carga', 'kg')}{campo('reps', 'reps')}
+                  <button className="feito" aria-pressed={Boolean(serie.feito)} aria-label={`Série ${k + 1} feita`} onClick={marcar}>✓</button>
+                </div>
+                <div className="serie extra"><span />{campo('rir', 'RIR')}{campo('esforco', 'esforço 0-10')}</div>
+              </div>
+            )
+          })}
           <div className="fichas" hidden={Boolean(item.ativ)}>
-            <button onClick={() => mudarItem(i, { series: [...item.series, { ...item.series.at(-1) }] })}>+ Série</button>
+            <button onClick={() => mudarItem(i, { series: [...item.series, { ...item.series.at(-1), feito: false }] })}>+ Série</button>
             {item.series.length > 1 && <button onClick={() => mudarItem(i, { series: item.series.slice(0, -1) })}>− Série</button>}
             {item.tipo === 'forca' && !item.ativ && doCatalogo(item) && <button onClick={() => setTrocando(trocando === i ? -1 : i)}>Trocar exercício</button>}
           </div>

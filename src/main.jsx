@@ -128,6 +128,7 @@ function Icone({ nome }) {
 
 const INICIAL_DIA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 function Inicio({ dados, gravar }) {
+  const [tema, setTema] = useState(() => { try { return localStorage.getItem('mentor:tema') || '' } catch { return '' } })
   const [catalogoLista, setCatalogoLista] = useState([])
   useEffect(() => { catalogo().then(setCatalogoLista).catch(() => {}) }, [])
   const chave = (d) => d.toLocaleDateString('sv')
@@ -197,11 +198,20 @@ function Inicio({ dados, gravar }) {
         )
       })()}
       <a href="#/ciencia" className="cartao linha"><span>Ciência: regras e estudos</span><strong>Abrir</strong></a>
+      <h2>Aparência</h2>
+      <div className="temas">
+        {[['', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']].map(([t, nome]) => (
+          <button key={t} className={tema === t ? 'marcada' : ''} aria-pressed={tema === t} onClick={() => { setTema(t); try { localStorage.setItem('mentor:tema', t) } catch { /* ok */ } aplicarTema(t) }}>{nome}</button>
+        ))}
+      </div>
       <Backup dados={dados} gravar={gravar} />
       {nuvem && <button onClick={sair}>Sair da conta</button>}
       {!nuvem && <p className="suave">Modo local: os dados ficam só neste aparelho. Configure o Firebase para sincronizar.</p>}
     </>
   )
 }
+
+const aplicarTema = (t) => { if (t === 'claro' || t === 'escuro') document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema }
+try { aplicarTema(localStorage.getItem('mentor:tema')) } catch { /* sem armazenamento */ }
 
 createRoot(document.getElementById('root')).render(<App />)

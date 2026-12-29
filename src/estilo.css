@@ -6,8 +6,13 @@
   --sombra: 0 1px 2px rgb(15 23 42 / .04), 0 6px 20px -8px rgb(15 23 42 / .10);
   --display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
 }
+:root[data-tema=claro] { color-scheme: light; }
+:root[data-tema=escuro] { color-scheme: dark;
+    --fundo: #0b1120; --cartao: #162033; --texto: #e2e8f0; --suave: #94a3b8; --borda: #2a3a52;
+    --marca: #fb923c; --alerta: #2b1a0e; --texto-alerta: #fed7aa; --sombra: none;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema=claro]) {
     --fundo: #0b1120; --cartao: #162033; --texto: #e2e8f0; --suave: #94a3b8; --borda: #2a3a52;
     --marca: #fb923c; --alerta: #2b1a0e; --texto-alerta: #fed7aa; --sombra: none;
   }
@@ -110,3 +115,17 @@ nav a.ativa .ico { background: rgb(249 115 22 / .14); }
 .rec .barra i.baixo { background: #dc2626; }
 label.botao { flex-direction: row; align-items: center; justify-content: center; width: auto; min-height: 46px; padding: 10px 12px; border: 1.5px solid var(--borda); border-radius: 12px; background: var(--cartao); color: var(--texto); font-size: 1rem; cursor: pointer; }
 .serie { flex-wrap: wrap; }
+
+/* foco no treino */
+.serie.forca { display: grid; grid-template-columns: 26px 1fr 1fr 52px; gap: 8px; align-items: center; }
+.serie.forca input { min-height: 52px; font-size: 1.25rem; text-align: center; }
+.serie.forca .feito { min-height: 52px; font-size: 1.4rem; padding: 0; }
+.serie.forca.ok .feito { background: var(--prim-bg); color: #fff; border-color: var(--prim-bg); }
+.serie.forca.ok input { background: rgb(249 115 22 / .10); border-color: rgb(249 115 22 / .4); }
+.serie.extra { display: grid; grid-template-columns: 26px 1fr 1fr; gap: 8px; margin: -2px 0 6px; }
+.serie.extra input { min-height: 40px; font-size: .95rem; text-align: center; }
+.progresso { height: 6px; border-radius: 4px; background: var(--borda); overflow: hidden; }
+.progresso i { display: block; height: 100%; background: var(--acento); transition: width .3s; }
+.temas { display: flex; gap: 8px; }
+@keyframes sobe { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) { main > * { animation: sobe .25s ease-out both; } }
