@@ -238,10 +238,9 @@ export default function Treino({ dados, gravar }) {
             return (
               <div key={k}>
                 <div className={`serie forca${serie.feito ? ' ok' : ''}`}>
-                  <span>{k + 1}</span>{campo('carga', 'kg')}{campo('reps', 'reps')}
+                  <span>{k + 1}</span>{campo('carga', 'kg')}{campo('reps', 'reps')}{campo('rir', 'RIR')}
                   <button className="feito" aria-pressed={Boolean(serie.feito)} aria-label={`Série ${k + 1} feita`} onClick={marcar}>✓</button>
                 </div>
-                <div className="serie extra"><span />{campo('rir', 'RIR')}{campo('esforco', 'esforço 0-10')}</div>
               </div>
             )
           })}

@@ -51,7 +51,8 @@ export function sugestao(historico, nome, alvo) {
   const esforco = Math.max(0, ...nivel.map((s) => num(s.esforco)))
   const base = { data: ult.t.data }
   if (ult.t.dor) return { ...base, carga, reps: Math.max(reps, lo), motivo: 'Houve dor no último treino: mantenha a carga e confira a execução.' }
-  if (esforco >= 9.5) return { ...base, carga, reps, motivo: 'Esforço máximo da última vez: repita antes de subir.' }
+  const semFolga = nivel.every((x) => x.rir !== '' && x.rir != null && num(x.rir) === 0)
+  if (esforco >= 9.5 || semFolga) return { ...base, carga, reps, motivo: 'Esforço máximo da última vez: repita antes de subir.' }
   const folga = Math.min(...nivel.map((x) => (x.rir === '' || x.rir == null ? Infinity : num(x.rir))))
   if (folga >= 3 && reps < hi) return { ...base, carga, reps: Math.min(hi, reps + 2), motivo: `Sobraram ${folga}+ repetições (RIR): tente ${Math.min(hi, reps + 2)} repetições.` }
   if (reps >= hi) {

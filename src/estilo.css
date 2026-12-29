@@ -146,3 +146,10 @@ a.acao, a.cartao, .cartao { transition: transform .12s ease, box-shadow .2s; }
 @keyframes sai { to { opacity: 0; } }
 @keyframes entra { from { opacity: 0; transform: translateY(10px) scale(.99); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* série compacta: kg, reps e RIR numa linha só */
+.serie.forca { grid-template-columns: 22px 1fr 1fr .72fr 46px; gap: 6px; margin-bottom: 8px; }
+.serie.forca input { min-height: 46px; font-size: 1.1rem; padding: 6px 4px; }
+.serie.forca input::placeholder { font-size: .8rem; font-weight: 600; }
+.serie.forca .feito { min-height: 46px; font-size: 1.25rem; }
+.serie.forca > span { font-family: var(--display); font-size: 1.2rem; color: var(--suave); text-align: center; }
