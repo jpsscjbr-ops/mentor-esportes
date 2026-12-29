@@ -21,11 +21,12 @@ function haversine(a, b) {
 }
 
 function lerGPX(xml) {
-  const pts = [...xml.matchAll(/<trkpt\b([^>]*)>([\s\S]*?)<\/trkpt>/gi)].map((m) => ({
+  const pts = [...xml.matchAll(/<(?:trkpt|rtept)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:trkpt|rtept)>)/gi)].map((m) => ({
     lat: num(m[1].match(/lat="([^"]+)"/)?.[1]), lon: num(m[1].match(/lon="([^"]+)"/)?.[1]),
-    t: Date.parse(tag(m[2], 'time')), hr: num(tag(m[2], 'hr')),
+    t: Date.parse(tag(m[2] || '', 'time')), hr: num(tag(m[2] || '', 'hr')),
   })).filter((p) => !Number.isNaN(p.lat) && !Number.isNaN(p.lon))
   if (pts.length < 2) throw new Error('GPX sem pontos de trajeto')
+  // Alguns exports trazem só a rota (sem horários nem frequência cardíaca): a distância ainda vale.
   const tempos = pts.map((p) => p.t).filter((t) => !Number.isNaN(t))
   let metros = 0
   for (let i = 1; i < pts.length; i++) metros += haversine(pts[i - 1], pts[i])
@@ -58,24 +59,25 @@ export function lerArquivo(texto) {
   const xml = String(texto)
   const r = /<gpx\b/i.test(xml) ? lerGPX(xml) : /<TrainingCenterDatabase\b/i.test(xml) ? lerTCX(xml) : null
   if (!r) throw new Error('formato não reconhecido (use GPX ou TCX)')
-  if (!(r.segundos > 0)) throw new Error('não encontrei a duração no arquivo')
+  if (!(r.segundos > 0) && !(r.metros > 50)) throw new Error('não encontrei duração nem distância no arquivo')
   const data = Number.isNaN(r.inicio) ? '' : new Date(r.inicio).toLocaleDateString('sv')
   return {
     inicio: r.inicio, data, tipo: r.tipo,
-    min: +(r.segundos / 60).toFixed(1),
+    min: r.segundos > 0 ? +(r.segundos / 60).toFixed(1) : NaN,
     km: r.metros > 50 ? +(r.metros / 1000).toFixed(2) : NaN,
     fc: Number.isNaN(r.fc) ? NaN : Math.round(r.fc), fcmax: Number.isNaN(r.fcmax) ? NaN : Math.round(r.fcmax),
   }
 }
 
 // Vários arquivos da mesma saída (caminhada, corrida, caminhada) viram blocos com papéis.
+const peso = (a) => (a.min > 0 ? a.min : a.km > 0 ? a.km * 6 : 0)
 export function paraBlocos(atividades, blocoVazio) {
   const lista = [...atividades].sort((a, b) => (a.inicio || 0) - (b.inicio || 0))
-  const principal = lista.length === 1 ? 0 : lista.reduce((m, a, i) => (a.min > lista[m].min ? i : m), 0)
+  const principal = lista.length === 1 ? 0 : lista.reduce((m, a, i) => (peso(a) > peso(lista[m]) ? i : m), 0)
   return lista.map((a, i) => {
     const tipo = ['corrida', 'caminhada', 'bicicleta', 'natacao'].includes(a.tipo) ? a.tipo : 'outro'
     const papel = lista.length === 1 ? 'Principal' : i < principal ? 'Aquecimento' : i > principal ? 'Volta à calma' : 'Principal'
     const b = blocoVazio(tipo, papel)
-    return { ...b, dur: String(a.min), dist: Number.isNaN(a.km) ? '' : String(tipo === 'natacao' ? Math.round(a.km * 1000) : a.km), fc: Number.isNaN(a.fc) ? '' : String(a.fc), fcmax: Number.isNaN(a.fcmax) ? '' : String(a.fcmax) }
+    return { ...b, dur: Number.isNaN(a.min) ? '' : String(a.min), dist: Number.isNaN(a.km) ? '' : String(tipo === 'natacao' ? Math.round(a.km * 1000) : a.km), fc: Number.isNaN(a.fc) ? '' : String(a.fc), fcmax: Number.isNaN(a.fcmax) ? '' : String(a.fcmax) }
   })
 }

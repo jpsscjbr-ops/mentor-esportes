@@ -20,7 +20,9 @@ export default function Atividade({ dados, gravar }) {
       setBlocos(paraBlocos(lidas, blocoVazio))
       if (lidas[0].data) setData(lidas.sort((a, b) => a.inicio - b.inicio)[0].data)
       setSalvo(false)
-      setAviso(`${lidas.length} arquivo(s) lido(s). Confira os blocos e a data antes de salvar.`)
+      const semHora = lidas.some((l) => Number.isNaN(l.min))
+      const semFc = lidas.every((l) => Number.isNaN(l.fc))
+      setAviso(`${lidas.length} arquivo(s) lido(s). Confira os blocos e a data antes de salvar.${semHora ? ' O arquivo não tem horários: digite a duração (e a data, se precisar).' : ''}${semFc ? ' Sem frequência cardíaca no arquivo: digite a média que o relógio mostrou.' : ''}`)
     } catch (err) {
       setAviso(`Não foi possível ler: ${err.message}`)
     }
