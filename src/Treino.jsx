@@ -117,7 +117,7 @@ export default function Treino({ dados, gravar }) {
     .filter((e) => (!local || disponivel(e, local)) && sem(`${nomeDe(e)} ${e.name}`).includes(sem(busca)))
     .slice(0, 8)
   const adicionar = (nome, tipo, img = '', id) => {
-    mudar({ itens: [...atual.itens, { nome, tipo, img, id, series: [{}] }] })
+    mudar({ itens: [...atual.itens, { nome, tipo, img, ...(id ? { id } : {}), series: [{}] }] })
     setBusca('')
   }
 

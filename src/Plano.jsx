@@ -140,7 +140,7 @@ export default function Plano({ dados, gravar }) {
       atual: {
         id: Date.now(), data: new Date().toLocaleDateString('sv'), localId: s.localId, plano: { dia: s.dia, desde: plano.atual.data }, dor: '', notas: '',
         itens: s.itens.map((i) => ({
-          nome: nomeDe(i), id: i.id || undefined, tipo: i.tipo, img: exercicio(i.id)?.images[0] || '', alvo: alvo(i),
+          nome: nomeDe(i), ...(i.id ? { id: i.id } : {}), tipo: i.tipo, img: exercicio(i.id)?.images[0] || '', alvo: alvo(i),
           series: Array.from({ length: i.tipo === 'forca' ? i.series : 1 }, () => ({})),
         })),
       },

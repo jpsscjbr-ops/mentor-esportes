@@ -15,7 +15,7 @@ let auth, db
 if (nuvem) {
   const app = initializeApp(config)
   auth = getAuth(app)
-  db = initializeFirestore(app, { localCache: persistentLocalCache() })
+  db = initializeFirestore(app, { localCache: persistentLocalCache(), ignoreUndefinedProperties: true })
 }
 
 export function observarUsuario(callback) {
@@ -52,5 +52,6 @@ export async function salvar(uid, nome, valor, merge = false) {
     localStorage.setItem(chaveLocal(nome), JSON.stringify({ ...base, ...valor }))
     return
   }
-  await setDoc(doc(db, 'users', uid, 'dados', nome), valor, { merge })
+  // Campos undefined (ex.: exercício sem id) fazem o Firestore recusar o documento inteiro.
+  await setDoc(doc(db, 'users', uid, 'dados', nome), JSON.parse(JSON.stringify(valor)), { merge })
 }
