@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "686544920371",
+    "project_id": "mentor-af6ac",
+    "storage_bucket": "mentor-af6ac.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:686544920371:android:2d63897a2d9d4e8580e846",
+        "android_client_info": {
+          "package_name": "br.com.mentoresportes.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "686544920371-akuij1d8tfaa3rrq1siadfk3uiajg82h.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD_47PzLNm2FUYLHumkSSNvYLv_jb5wxWk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "686544920371-akuij1d8tfaa3rrq1siadfk3uiajg82h.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

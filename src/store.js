@@ -1,6 +1,6 @@
 // Dados: Firebase quando as variáveis VITE_FIREBASE_* existem; senão, só neste aparelho.
 import { initializeApp } from 'firebase/app'
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth'
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithCredential, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth'
 import { doc, getDoc, initializeFirestore, persistentLocalCache, setDoc } from 'firebase/firestore'
 
 const config = {
@@ -23,12 +23,16 @@ export function observarUsuario(callback) {
   callback({ uid: 'local' })
   return () => {}
 }
-export const entrar = () => signInWithPopup(auth, new GoogleAuthProvider())
+export const noApp = Boolean(globalThis.Capacitor?.isNativePlatform?.())
+// No aplicativo o Google abre pela tela nativa; o resultado entra no mesmo Firebase do site.
+export async function entrar() {
+  if (!noApp) return signInWithPopup(auth, new GoogleAuthProvider())
+  const r = await globalThis.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle()
+  return signInWithCredential(auth, GoogleAuthProvider.credential(r.credential?.idToken, r.credential?.accessToken))
+}
 export const entrarEmail = (email, senha) => signInWithEmailAndPassword(auth, email, senha)
 export const criarConta = (email, senha) => createUserWithEmailAndPassword(auth, email, senha)
 export const redefinirSenha = (email) => sendPasswordResetEmail(auth, email)
-// Dentro do aplicativo instalado (Capacitor) o popup do Google não funciona.
-export const noApp = Boolean(globalThis.Capacitor?.isNativePlatform?.())
 export const sair = () => signOut(auth)
 export const token = () => auth?.currentUser?.getIdToken()
 

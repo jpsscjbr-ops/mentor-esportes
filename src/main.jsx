@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
-import { carregar, criarConta, entrar, entrarEmail, noApp, redefinirSenha, nuvem, observarUsuario, sair, salvar } from './store'
+import { carregar, criarConta, entrar, entrarEmail, redefinirSenha, nuvem, observarUsuario, sair, salvar } from './store'
 import { LOCAIS_PADRAO, MUSCULOS } from './dados'
 import { catalogo } from './Exercicios'
 import { recuperacao } from './analise'
@@ -50,16 +50,14 @@ function Login({ erro, setErro }) {
     <div className="centro">
       <div className="logo grande">MENTOR<i>/</i>ESPORTES</div>
       <p className="suave">Seu treinador de bolso</p>
-      {!noApp && (
-        <button className="primario" onClick={() => entrar().catch((e) => setErro(e.message))}>
-          Entrar com Google
-        </button>
-      )}
+      <button className="primario" onClick={() => entrar().catch((e) => setErro(e.message))}>
+        Entrar com Google
+      </button>
       {nuvem && (
         <form onSubmit={enviar} style={{ display: 'grid', gap: 8, width: '100%', maxWidth: 340 }}>
           <input type="email" placeholder="E-mail" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <input type="password" placeholder="Senha" autoComplete={novo ? 'new-password' : 'current-password'} value={senha} onChange={(e) => setSenha(e.target.value)} required minLength={6} />
-          <button className={noApp ? 'primario' : ''} type="submit">{novo ? 'Criar conta' : 'Entrar com e-mail'}</button>
+          <button type="submit">{novo ? 'Criar conta' : 'Entrar com e-mail'}</button>
           <button type="button" onClick={() => { setNovo(!novo); setErro('') }}>{novo ? 'Já tenho conta' : 'Criar conta'}</button>
           {!novo && <button type="button" onClick={esqueci}>Esqueci a senha</button>}
         </form>
