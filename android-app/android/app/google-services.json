@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "686544920371-0uv3kmlcj4sahq75q7s33p4ll8q9045h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "br.com.mentoresportes.app",
+            "certificate_hash": "7433509a03ac00e4ddaf6447d531bbecc10e2c95"
+          }
+        },
+        {
           "client_id": "686544920371-akuij1d8tfaa3rrq1siadfk3uiajg82h.apps.googleusercontent.com",
           "client_type": 3
         }
