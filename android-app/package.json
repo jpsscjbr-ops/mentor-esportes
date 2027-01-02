@@ -1,0 +1,24 @@
+{
+  "name": "mentor-esportes-android",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "firebase": "^13.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  }
+}

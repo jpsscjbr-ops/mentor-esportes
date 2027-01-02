@@ -2,6 +2,7 @@
 import { autorizado } from './_auth.js'
 import { gerarJSON, msgErro } from './_ia.js'
 import { FICHAS } from '../src/fichas.js'
+import { cors } from './_cors.js'
 
 export const config = { maxDuration: 60 }
 const texto = (v, n = 300) => (typeof v === 'string' ? v.slice(0, n) : '')
@@ -51,6 +52,7 @@ export function validar(saida, pedido) {
 }
 
 export default async function handler(req, res) {
+  if (cors(req, res)) return
   if (req.method !== 'POST') return res.status(405).json({ erro: 'use POST' })
   const { GEMINI_API_KEY, ALLOWED_EMAIL, VITE_FIREBASE_API_KEY } = process.env
   if (!(GEMINI_API_KEY || process.env.GROQ_API_KEY) || !ALLOWED_EMAIL || !VITE_FIREBASE_API_KEY) {

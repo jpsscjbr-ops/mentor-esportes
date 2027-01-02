@@ -5,6 +5,7 @@ import { FICHAS } from './fichas'
 import { ciclo } from './ciclo'
 import { catalogo } from './Exercicios'
 import { nuvem, token } from './store'
+import { API } from './api'
 
 const ORDEM = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
@@ -61,7 +62,7 @@ export default function Plano({ dados, gravar }) {
   }
 
   async function pedir(corpo) {
-    const r = await fetch('/api/planejar', {
+    const r = await fetch(API + '/api/planejar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
       body: JSON.stringify(corpo),
@@ -111,7 +112,7 @@ export default function Plano({ dados, gravar }) {
     ;(async () => {
       try {
         for (let k = 0; k < faltam.length; k += 12) {
-          const r = await fetch('/api/traduzir', {
+          const r = await fetch(API + '/api/traduzir', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
             body: JSON.stringify({ ids: faltam.slice(k, k + 12) }),

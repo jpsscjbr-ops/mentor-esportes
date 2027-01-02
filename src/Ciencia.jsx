@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { FICHAS } from './fichas'
 import { nuvem, token } from './store'
+import { API } from './api'
 
 const SUGESTOES = ['resistance training volume hypertrophy', 'concurrent training endurance strength', 'running injury prevention training load', 'weight loss exercise resistance training', 'half marathon training intensity distribution']
 
 async function chamar(corpo) {
-  const r = await fetch('/api/ciencia', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` }, body: JSON.stringify(corpo) })
+  const r = await fetch(API + '/api/ciencia', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` }, body: JSON.stringify(corpo) })
   const j = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(j.erro || `erro ${r.status}`)
   return j

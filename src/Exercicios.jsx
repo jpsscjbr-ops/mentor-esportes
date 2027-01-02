@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BASE_EXERCICIOS, CATEGORIAS, MUSCULOS, NIVEIS, TIPOS, disponivel } from './dados'
 import { nuvem, token } from './store'
+import { API } from './api'
 
 let cache
 export const catalogo = () => (cache ||= fetch('/exercises.json').then((r) => {
@@ -77,7 +78,7 @@ function Detalhe({ ex, dados, gravar, voltar }) {
   async function traduzir() {
     setEstado('Traduzindo…')
     try {
-      const r = await fetch('/api/traduzir', {
+      const r = await fetch(API + '/api/traduzir', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
         body: JSON.stringify({ id: ex.id }),

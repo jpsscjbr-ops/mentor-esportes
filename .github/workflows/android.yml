@@ -1,0 +1,76 @@
+name: APK Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android-app/**'
+      - 'src/**'
+      - 'public/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: read
+
+env:
+  PREFIXO: mentor
+  REPO_RELEASES: jpsscjbr-ops/site-progrma
+  # Endereço do site na Vercel (as funções /api ficam lá). Defina como "Variável" do repositório.
+  VITE_API_BASE: ${{ vars.VITE_API_BASE }}
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Instalar dependências
+        working-directory: android-app
+        run: npm ci
+      - name: Compilar a interface
+        working-directory: android-app
+        env:
+          VITE_APP_VERSION: ${{ github.run_number }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+        run: |
+          [ -n "$VITE_API_BASE" ] || echo "::warning::VITE_API_BASE não definido: o plano com IA não vai funcionar no app."
+          [ -n "$VITE_FIREBASE_API_KEY" ] || echo "::warning::VITE_FIREBASE_* não definidos: o app abre em modo local (sem login)."
+          npm run build
+      - name: Sincronizar Capacitor
+        working-directory: android-app
+        run: npx cap sync android
+      - name: Gerar APK
+        working-directory: android-app/android
+        run: ./gradlew assembleDebug -PappVersionCode=${{ github.run_number }} -PappVersionName=1.0.${{ github.run_number }} --no-daemon
+      - name: Renomear APK
+        run: cp android-app/android/app/build/outputs/apk/debug/app-debug.apk ${{ env.PREFIXO }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PREFIXO }}-apk
+          path: ${{ env.PREFIXO }}.apk
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAG: ${{ env.PREFIXO }}-v${{ github.run_number }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Segredo RELEASES_TOKEN não cadastrado: o APK foi gerado (veja Artifacts) mas NÃO foi publicado."
+            exit 0
+          fi
+          if gh release view "$TAG" -R "$REPO_RELEASES" >/dev/null 2>&1; then
+            gh release upload "$TAG" ${{ env.PREFIXO }}.apk -R "$REPO_RELEASES" --clobber
+          else
+            gh release create "$TAG" ${{ env.PREFIXO }}.apk -R "$REPO_RELEASES" --title "Mentor de Esportes v${{ github.run_number }}" --notes "Build automática #${{ github.run_number }}"
+          fi

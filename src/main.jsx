@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
-import { carregar, entrar, nuvem, observarUsuario, sair, salvar } from './store'
+import { carregar, criarConta, entrar, entrarEmail, noApp, redefinirSenha, nuvem, observarUsuario, sair, salvar } from './store'
 import { LOCAIS_PADRAO, MUSCULOS } from './dados'
 import { catalogo } from './Exercicios'
 import { recuperacao } from './analise'
@@ -23,6 +23,52 @@ const NOMES = ['perfil', 'triagem', 'equipamentos', 'traducoes', 'treino', 'hist
 const ABAS = [['', 'Início'], ['plano', 'Plano'], ['treino', 'Treino'], ['atividade', 'Atividade'], ['exercicios', 'Catálogo'], ['equipamentos', 'Aparelhos'], ['perfil', 'Perfil']]
 
 const rotaAtual = () => window.location.hash.slice(2)
+
+function Login({ erro, setErro }) {
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
+  const [novo, setNovo] = useState(false)
+  const [aviso, setAviso] = useState('')
+  const msg = (e) => ({
+    'auth/invalid-credential': 'E-mail ou senha incorretos.',
+    'auth/email-already-in-use': 'Este e-mail já tem conta. Toque em "Já tenho conta".',
+    'auth/weak-password': 'Use uma senha com pelo menos 6 caracteres.',
+    'auth/invalid-email': 'E-mail inválido.',
+    'auth/operation-not-allowed': 'Login por e-mail não está ativado no Firebase.',
+    'auth/network-request-failed': 'Sem conexão com a internet.',
+  }[e.code] || e.message)
+  const enviar = (ev) => {
+    ev.preventDefault()
+    setErro(''); setAviso('')
+    ;(novo ? criarConta : entrarEmail)(email.trim(), senha).catch((e) => setErro(msg(e)))
+  }
+  const esqueci = () => {
+    if (!email.trim()) return setErro('Digite o e-mail para receber o link de nova senha.')
+    redefinirSenha(email.trim()).then(() => { setErro(''); setAviso('Enviamos um link de nova senha para o seu e-mail.') }).catch((e) => setErro(msg(e)))
+  }
+  return (
+    <div className="centro">
+      <div className="logo grande">MENTOR<i>/</i>ESPORTES</div>
+      <p className="suave">Seu treinador de bolso</p>
+      {!noApp && (
+        <button className="primario" onClick={() => entrar().catch((e) => setErro(e.message))}>
+          Entrar com Google
+        </button>
+      )}
+      {nuvem && (
+        <form onSubmit={enviar} style={{ display: 'grid', gap: 8, width: '100%', maxWidth: 340 }}>
+          <input type="email" placeholder="E-mail" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="password" placeholder="Senha" autoComplete={novo ? 'new-password' : 'current-password'} value={senha} onChange={(e) => setSenha(e.target.value)} required minLength={6} />
+          <button className={noApp ? 'primario' : ''} type="submit">{novo ? 'Criar conta' : 'Entrar com e-mail'}</button>
+          <button type="button" onClick={() => { setNovo(!novo); setErro('') }}>{novo ? 'Já tenho conta' : 'Criar conta'}</button>
+          {!novo && <button type="button" onClick={esqueci}>Esqueci a senha</button>}
+        </form>
+      )}
+      {aviso && <p className="suave">{aviso}</p>}
+      {erro && <p className="alerta">{erro}</p>}
+    </div>
+  )
+}
 
 function App() {
   const [usuario, setUsuario] = useState(undefined)
@@ -64,18 +110,7 @@ function App() {
   }
 
   if (usuario === undefined) return <p className="centro">Carregando…</p>
-  if (!usuario) {
-    return (
-      <div className="centro">
-        <div className="logo grande">MENTOR<i>/</i>ESPORTES</div>
-        <p className="suave">Seu treinador de bolso</p>
-        <button className="primario" onClick={() => entrar().catch((e) => setErro(e.message))}>
-          Entrar com Google
-        </button>
-        {erro && <p className="alerta">{erro}</p>}
-      </div>
-    )
-  }
+  if (!usuario) return <Login erro={erro} setErro={setErro} />
   if (!dados) {
     return (
       <div className="centro">

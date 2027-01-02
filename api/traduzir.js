@@ -1,8 +1,10 @@
 // Função da Vercel: traduz UM exercício do catálogo com o Gemini. Só o e-mail autorizado usa.
 import { gerarJSON, msgErro } from './_ia.js'
 import { BASE_EXERCICIOS } from '../src/dados.js'
+import { cors } from './_cors.js'
 
 export default async function handler(req, res) {
+  if (cors(req, res)) return
   if (req.method !== 'POST') return res.status(405).json({ erro: 'use POST' })
   const {
     GEMINI_API_KEY, ALLOWED_EMAIL, VITE_FIREBASE_API_KEY,

@@ -1,6 +1,7 @@
 // Busca no PubMed (gratuito) e extrai uma "ficha de regra" de um resumo com o Gemini.
 import { autorizado } from './_auth.js'
 import { gerarJSON, msgErro } from './_ia.js'
+import { cors } from './_cors.js'
 
 const EU = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils'
 const limpa = (s = '') => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim()
@@ -20,6 +21,7 @@ export function lerArtigos(xml) {
 const buscarArtigos = (params) => fetch(`${EU}/efetch.fcgi?db=pubmed&retmode=xml&${params}`).then((r) => r.text()).then(lerArtigos)
 
 export default async function handler(req, res) {
+  if (cors(req, res)) return
   if (req.method !== 'POST') return res.status(405).json({ erro: 'use POST' })
   const { GEMINI_API_KEY, ALLOWED_EMAIL, VITE_FIREBASE_API_KEY, GEMINI_MODEL = 'gemini-3.5-flash-lite' } = process.env
   if (!(GEMINI_API_KEY || process.env.GROQ_API_KEY) || !ALLOWED_EMAIL || !VITE_FIREBASE_API_KEY) return res.status(500).json({ erro: 'variáveis de ambiente incompletas na Vercel' })
