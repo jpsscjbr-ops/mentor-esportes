@@ -1,7 +1,7 @@
 import { PAPEIS, TIPOS, dur, num, resumoAtiv, ultimaDe } from './ativ'
 
 // Formulário de um bloco de cardio (um trecho da sessão).
-export default function BlocoForm({ b, onChange, onRemover, historico, rotulo }) {
+export default function BlocoForm({ b, onChange, onRemover, historico, rotulo, extra }) {
   const t = TIPOS[b.tipo]
   const set = (k, v) => onChange({ ...b, [k]: v })
   const campo = (k) => ({ value: b[k] ?? '', onChange: (e) => set(k, e.target.value) })
@@ -15,6 +15,7 @@ export default function BlocoForm({ b, onChange, onRemover, historico, rotulo })
         <strong className="num">{rotulo}</strong>
         {onRemover && <button type="button" aria-label={`Remover ${rotulo}`} onClick={onRemover}>✕</button>}
       </div>
+      {extra}
       <div className="fichas">
         {Object.entries(TIPOS).map(([k, v]) => (
           <button type="button" key={k} className={k === b.tipo ? 'marcada' : ''} aria-pressed={k === b.tipo}

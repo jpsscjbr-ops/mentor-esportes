@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { BASE_EXERCICIOS, disponivel } from './dados'
 import { catalogo } from './Exercicios'
 import BlocoForm from './Bloco'
-import { blocoParaItem, blocoVazio, resumoAtiv } from './ativ'
+import { blocoParaItem, blocoVazio, formDoItem, itemDoForm, resumoAtiv } from './ativ'
 import { aquecimento, est1RM, evolucao, prontidao, recuperacao, resumoParaIA, sugestao } from './analise'
 import { MUSCULOS } from './dados'
 
@@ -97,7 +97,7 @@ export default function Treino({ dados, gravar }) {
             {t.dor && <p className="alerta">Dor/sintoma: {t.dor}</p>}
             {t.notas && <p className="suave">{t.notas}</p>}
             <div className="fichas">
-              <button onClick={() => novo(t.itens.map((x) => ({ ...x, series: x.series.map((s) => ({ ...s, esforco: '', feito: false })) })), t.localId)}>Repetir treino</button>
+              <button onClick={() => novo(t.itens.map((x) => ({ ...x, series: x.series.map((s) => ({ ...s, esforco: '', feito: false })), ...(x.form ? { form: { ...x.form, esforco: '' } } : {}) })), t.localId)}>Repetir treino</button>
               <button onClick={() => {
                 if (!window.confirm('Apagar este treino?')) return
                 const resto = { ...dados.historico }
@@ -176,7 +176,14 @@ export default function Treino({ dados, gravar }) {
       {teladaOn && <small className="suave">Tela ligada durante o treino.</small>}
       <label>Data<input type="date" value={atual.data} onChange={(e) => e.target.value && mudar({ data: e.target.value })} /></label>
       <Descanso />
-      {atual.itens.map((item, i) => (
+      {atual.itens.map((item, i) => (item.tipo === 'cardio' && (item.form || !item.ativ)) ? (
+        // Mesmo formulário dos blocos de atividade: corrida/caminhada do plano ou avulsa registram o mesmo.
+        <BlocoForm key={i} b={item.form || formDoItem(item)} historico={dados.historico}
+          rotulo={`${item.papel ? `${item.papel}: ` : ''}${item.nome}`}
+          extra={item.alvo && <small>Meta: {item.alvo}</small>}
+          onRemover={() => mudar({ itens: atual.itens.filter((_, j) => j !== i) })}
+          onChange={(b) => mudarItem(i, itemDoForm(item, b))} />
+      ) : (
         <div key={i} className="cartao bloco">
           <div className="linha">
             <strong>{item.papel ? `${item.papel}: ` : ''}{item.nome}</strong>

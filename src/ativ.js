@@ -129,3 +129,19 @@ export function blocoParaItem(b) {
   const nome = t.ask ? (b.nome.trim() || t.nome) : t.nome + (b.sub ? ` (${b.sub.toLowerCase()})` : '')
   return { nome, tipo: 'cardio', ativ: b.tipo, papel: b.papel, img: '', series: [serie] }
 }
+
+// Exercícios de cardio vindos do plano ou da busca não dizem o tipo: deduz pelo nome
+// (o usuário pode trocar), para usar o mesmo formulário completo dos blocos de atividade.
+export function formDoItem(item) {
+  const n = (item.nome || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+  const tipo = /corrida|correr|run/.test(n) ? 'corrida' : /caminh|walk/.test(n) ? 'caminhada'
+    : /bicic|cicl|bike|pedal/.test(n) ? 'bicicleta' : /nata|swim/.test(n) ? 'natacao' : 'cardio'
+  return { ...blocoVazio(tipo, item.papel || ''), ...(item.ativ ? { tipo: item.ativ } : {}) }
+}
+// Aplica o formulário ao item mantendo o nome do plano; sem duração válida, o item fica sem dados.
+export function itemDoForm(item, b) {
+  const r = blocoParaItem(b)
+  return r
+    ? { form: b, ativ: r.ativ, papel: b.papel, series: r.series }
+    : { form: b, ativ: undefined, papel: b.papel, series: [{}] }
+}
